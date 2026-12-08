@@ -1,0 +1,23 @@
+env_name: overcooked3d
+scene_file: ../src/overcooked_physics/scenes/kitchen_scene.xml
+scene_preset: classic
+drive_model: mecanum
+horizon: 40000
+speed: 0.5
+deadline: 30000
+seed: 0
+randomize: false
+render: true
+render_width: 800
+render_height: 600
+custom_cameras: false
+handoff_range: 0.85
+handover_offset: 0.28
+auto_surface_height: false
+frame_every: 100
+navigation: astar
+scoring:
+  serve: 100.0
+  trash_disposal: 50.0
+  step_cost: 0.003
+  late_failure: 50.0

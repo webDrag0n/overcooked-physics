@@ -1,9 +1,9 @@
 # Overcooked-Physics
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![MuJoCo 3.x](https://img.shields.io/badge/MuJoCo-3.1%2B-orange.svg)](https://mujoco.org/)
-[![Scene modules](https://img.shields.io/badge/MJCF-36%20modular%20assets-purple.svg)](#composable-scene-library)
+[![Scene modules](https://img.shields.io/badge/MJCF-57%20modular%20assets-purple.svg)](#composable-scene-library)
 [![Physics replay](https://img.shields.io/badge/physics%20replay-verified-success.svg)](#validation)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -12,14 +12,15 @@
 Overcooked-Physics is a standalone framework, not a wrapper around the official Overcooked environment. It does not require Robosuite or the parent DPT-Agent project.
 
 <p align="center">
-  <img src="docs/images/kitchen_overview.png" alt="Two mecanum robots in the Overcooked-Physics kitchen" width="800">
+  <img src="docs/images/kitchen_overview.png" alt="Two mecanum robots in the enclosed Overcooked-Physics kitchen" width="800">
 </p>
 
 [Installation](#installation) · [Quickstart](#quickstart) · [Scene library](#composable-scene-library) · [Benchmark](#benchmark) · [Trajectory format](#trajectory-format) · [Replay](#replay-validation) · [Contributing](#contributing) · [License](#license)
 
 ## Features
 
-- **Composable MJCF assets:** 36 independent environment, station, item, and robot XML modules shared by two scenes.
+- **Enclosed Overcooked-style kitchen:** perimeter walls and counters, a central handoff island, cooking pot, serving window, station labels, robot IDs, and a color guide.
+- **Composable MJCF assets:** 57 independent environment, station, item, and robot XML modules across three scene layouts, plus 11 label textures.
 - **Two mecanum robots:** free rigid-body chassis, four driven wheel axles, eight passive rollers per wheel, and force/torque-level control.
 - **Collaborative cooking:** ingredient collection, robot-to-robot handoff, burger assembly, delivery, and trash cleanup.
 - **Complete records:** streaming JSONL.GZ transitions with observations, high-level and grounded actions, rewards, orders, and `qpos/qvel/ctrl`.
@@ -131,28 +132,42 @@ Action.wait()
 
 ## Composable scene library
 
-The default kitchen and transport scenes are now compositions of independent files rather than monolithic XML documents.
+The default `overcooked_kitchen.xml` is an enclosed Overcooked-style kitchen with perimeter walls, continuous counters, a central handoff island, a cooking pot, a serving window, and a color guide rendered into the scene. The original `kitchen_scene.xml` remains available as the classic layout.
+
+<p align="center">
+  <img src="docs/images/kitchen_side.png" alt="Isometric view of the enclosed kitchen, counters, robots, and serving window" width="800">
+</p>
 
 ```text
 src/overcooked_physics/scenes/
-├── kitchen_scene.xml
-├── scene.xml
+├── overcooked_kitchen.xml    # enclosed kitchen, default since v0.4
+├── kitchen_scene.xml         # classic open kitchen
+├── scene.xml                 # transport task
+├── assets/labels/            # station, robot, and color-guide textures
 └── objects/
-    ├── kitchen/
-    │   ├── environment/       # floor, cameras, lights
-    │   ├── stations/          # 8 station and source modules
-    │   ├── items/             # beef, lettuce, bread, burger, trash
-    │   └── robots/
-    │       ├── robot_A/       # body, actuators, contacts
-    │       └── robot_B/       # body, actuators, contacts
-    └── transport/
-        ├── environment/
-        ├── stations/
-        ├── items/
-        └── robots/
+    ├── overcooked/           # 21 modules for the enclosed kitchen
+    │   ├── environment/      # room, walls, counters, cameras
+    │   ├── stations/         # labeled ingredient, cooking, serving, and waste stations
+    │   ├── items/            # beef, lettuce, bread, burger, trash
+    │   └── robots/           # labeled bodies, actuators, contacts
+    ├── kitchen/              # 22 classic kitchen modules
+    └── transport/            # 14 transport modules
 ```
 
-The kitchen has 22 modules and the transport scene has 14. Environment files can contain related cameras or lights; every physical station and item has its own body XML. Robot bodies, actuators, and contacts are separated because MJCF requires them under different parent elements.
+The library contains 57 object XML modules and 11 label textures. Environment files can contain related cameras or lights; every physical station and item has its own body XML. Robot bodies, actuators, and contacts are separated because MJCF requires them under different parent elements. The enclosed kitchen also reuses the classic lighting module.
+
+### Locations and colors
+
+All labels are rendered by MuJoCo in the scene itself, not added only to screenshots.
+
+| Kitchen area | Text labels | Meaning |
+| --- | --- | --- |
+| North counter | `BEEF`, `LETTUCE`, `BREAD` | Red beef, green lettuce, and golden bread |
+| Right counter | `COOK`, `TRASH` | Purple cooking station and gray waste bin |
+| Left counter | `SERVE`, `SCRAPS` | Teal serving station and gray scrap source |
+| Center island | `HANDOFF` | Yellow A-to-B ingredient handoff area |
+| Robot bodies | `A`, `B` | Blue robot A and orange robot B |
+| South floor | `KITCHEN COLOR GUIDE` | Color-to-object legend |
 
 ### Item names
 
@@ -168,46 +183,61 @@ The filename can differ from the stable MJCF identifier used by the policy and c
 
 ### Recompose a scene
 
-An excerpt from [`kitchen_scene.xml`](src/overcooked_physics/scenes/kitchen_scene.xml):
+An excerpt from [`overcooked_kitchen.xml`](src/overcooked_physics/scenes/overcooked_kitchen.xml):
 
 ```xml
 <worldbody>
-  <include file="objects/kitchen/environment/floor.xml" />
-  <include file="objects/kitchen/stations/beef_station.xml" />
-  <include file="objects/kitchen/items/beef.xml" />
-  <include file="objects/kitchen/robots/robot_A/body.xml" />
+  <include file="objects/overcooked/environment/room.xml" />
+  <include file="objects/overcooked/stations/beef_station.xml" />
+  <include file="objects/overcooked/items/beef.xml" />
+  <include file="objects/overcooked/robots/robot_A/body.xml" />
 </worldbody>
 
 <contact>
-  <include file="objects/kitchen/robots/robot_A/contacts.xml" />
+  <include file="objects/overcooked/robots/robot_A/contacts.xml" />
 </contact>
 
 <actuator>
-  <include file="objects/kitchen/robots/robot_A/actuators.xml" />
+  <include file="objects/overcooked/robots/robot_A/actuators.xml" />
 </actuator>
 ```
 
-Copy the full scene root and change or add include paths to create a new layout. Duplicate an object XML before changing its pose, color, or geometry if you want to preserve the original variant. Include paths are relative to the root scene, so keep the `objects/` directory beside it.
+Copy the full scene root and change or add include paths to create a new layout. Duplicate an object XML before changing its pose, color, or geometry if you want to preserve the original variant. Include paths are relative to the root scene, so keep the `objects/` directory beside it. Keep `assets/labels/` for the station text and color guide.
 
-The built-in BeefBurger task expects both robots and all required objects. Preserve identifiers such as `payload`, `robot_A`, `robot_B`, and their joint names unless you also update the connector and policy. Station targets are read from named MJCF bodies at reset, and navigation obstacles use the corresponding `*_base` geometry centers and sizes. Moving a station and its item therefore updates the task target and A* obstacle automatically; preserve the base-geometry naming convention for solid stations.
+The built-in BeefBurger task expects both robots and all required objects. Preserve identifiers such as `payload`, `robot_A`, `robot_B`, and their joint names unless you also update the connector and policy. Station targets are read from named MJCF bodies at reset. Navigation obstacles include station `*_base` geometries and any additional `nav_*` geometries for walls, counters, and the handoff island. Moving a station and its item therefore updates the task target and A* obstacle automatically.
 
-A custom scene can be loaded with:
+Use the enclosed preset for new scene files with a different filename, or select the classic preset for the original open kitchen:
 
 ```python
 from overcooked_physics import OvercookedPhysicsEnv
 
-env = OvercookedPhysicsEnv(scene_file="path/to/custom_scene.xml")
+env = OvercookedPhysicsEnv(
+    scene_file="path/to/custom_scene.xml",
+    scene_preset="overcooked",
+)
+
+classic = OvercookedPhysicsEnv(
+    scene_file="src/overcooked_physics/scenes/kitchen_scene.xml",
+    scene_preset="classic",
+)
 ```
 
-To export a flattened, standalone MJCF without includes:
+The corresponding YAML files are `config/overcooked_kitchen.yaml` and `config/classic_kitchen.yaml`. To regenerate the enclosed scene and its label textures after customization:
+
+```bash
+python tools/generate_kitchen_labels.py
+python tools/build_overcooked_scene.py
+```
+
+To export a flattened MJCF without `include` directives:
 
 ```python
 from overcooked_physics.scene_assets import flatten_scene_xml
 
-xml = flatten_scene_xml("src/overcooked_physics/scenes/kitchen_scene.xml")
+xml = flatten_scene_xml("src/overcooked_physics/scenes/overcooked_kitchen.xml")
 ```
 
-`scene_assets.copy_scene_bundle()` copies a root scene and all recursive dependencies. The benchmark uses the same utility and records a hash for every asset plus a combined scene-bundle hash.
+Flattening removes XML includes but does not inline PNG textures or other binary assets. `scene_assets.copy_scene_bundle()` copies the root scene and all recursive XML and binary dependencies. The benchmark records every asset hash plus a combined scene-bundle hash.
 
 ## Benchmark
 
@@ -344,11 +374,14 @@ The following results used Python 3.11, MuJoCo 3.1.6, and the default scoring we
 
 | Configuration | Seeds | Success rate | Score | Physics steps |
 | --- | --- | ---: | ---: | ---: |
-| Full policy, modular kitchen | 0 | 100% | 85.311 | 21,563 |
+| Full policy, enclosed Overcooked kitchen (v0.4) | 0 | 100% | 107.268 | 14,244 |
+| Full policy, classic modular kitchen | 0 | 100% | 85.311 | 21,563 |
 | Recomposed beef station and item | 0 | 100% | 88.356 | 20,548 |
 | Full policy, randomized | 0, 1, 2 | 100% | 85.657 ± 0.318 | 21,447.7 mean |
 | No handoff, capped | 0 | 0% | -60.000 | 20,000 |
 | Direct navigation, capped | 0 | 0% | -60.000 | 20,000 |
+
+The v0.4 enclosed kitchen completed all eight milestones with zero action failures. Its 14,244 transitions were fully replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score. The validation report is in `results/enclosed_kitchen/replay/validation.json`.
 
 The six retained full-length benchmark trajectories passed hash, observation-chain, score-invariant, and gzip-footer checks. Their 125,906 transitions were replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score on the verified environment.
 
@@ -365,6 +398,7 @@ overcooked_physics/
 ├── config/                     # benchmark and scoring defaults
 ├── docs/images/                # real screenshots and demonstration GIF
 ├── examples/                   # benchmark, demo, rendering, and replay CLIs
+├── tools/                      # enclosed-scene and label generators
 ├── src/overcooked_physics/
 │   ├── api.py                  # environment and action API
 │   ├── physics.py              # MuJoCo dynamics and mecanum control

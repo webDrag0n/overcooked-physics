@@ -1,0 +1,64 @@
+<mujoco model="overcooked_enclosed_kitchen">
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="Euler" />
+  <visual>
+    <global offwidth="1200" offheight="900" />
+    <headlight ambient="0.55 0.55 0.55" diffuse="0.75 0.75 0.75" />
+    <rgba haze="0.9 0.95 1.0 1.0" />
+  </visual>
+  <asset>
+    <texture name="oc_floor_texture" type="2d" builtin="checker" rgb1="0.91 0.89 0.82" rgb2="0.72 0.78 0.77" width="256" height="256" />
+    <material name="oc_floor" texture="oc_floor_texture" texrepeat="8 8" />
+    <texture name="oc_beef_texture" type="2d" file="assets/labels/beef.png" />
+    <material name="oc_label_beef" texture="oc_beef_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_lettuce_texture" type="2d" file="assets/labels/lettuce.png" />
+    <material name="oc_label_lettuce" texture="oc_lettuce_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_bread_texture" type="2d" file="assets/labels/bread.png" />
+    <material name="oc_label_bread" texture="oc_bread_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_cook_texture" type="2d" file="assets/labels/cook.png" />
+    <material name="oc_label_cook" texture="oc_cook_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_serve_texture" type="2d" file="assets/labels/serve.png" />
+    <material name="oc_label_serve" texture="oc_serve_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_scraps_texture" type="2d" file="assets/labels/scraps.png" />
+    <material name="oc_label_scraps" texture="oc_scraps_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_trash_texture" type="2d" file="assets/labels/trash.png" />
+    <material name="oc_label_trash" texture="oc_trash_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_handover_texture" type="2d" file="assets/labels/handover.png" />
+    <material name="oc_label_handover" texture="oc_handover_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_robot_A_texture" type="2d" file="assets/labels/robot_A.png" />
+    <material name="oc_robot_A" texture="oc_robot_A_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_robot_B_texture" type="2d" file="assets/labels/robot_B.png" />
+    <material name="oc_robot_B" texture="oc_robot_B_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_legend_texture" type="2d" file="assets/labels/legend.png" />
+    <material name="oc_legend" texture="oc_legend_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+  </asset>
+  <worldbody>
+    <include file="objects/overcooked/environment/cameras.xml" />
+    <include file="objects/kitchen/environment/lights.xml" />
+    <include file="objects/overcooked/environment/room.xml" />
+    <include file="objects/overcooked/stations/beef_station.xml" />
+    <include file="objects/overcooked/stations/lettuce_station.xml" />
+    <include file="objects/overcooked/stations/bread_station.xml" />
+    <include file="objects/overcooked/stations/assembly_station.xml" />
+    <include file="objects/overcooked/stations/serve_station.xml" />
+    <include file="objects/overcooked/stations/trash_bin.xml" />
+    <include file="objects/overcooked/stations/trash_source.xml" />
+    <include file="objects/overcooked/stations/handover_station.xml" />
+    <include file="objects/overcooked/items/beef.xml" />
+    <include file="objects/overcooked/items/lettuce.xml" />
+    <include file="objects/overcooked/items/bread.xml" />
+    <include file="objects/overcooked/items/trash.xml" />
+    <include file="objects/overcooked/items/burger.xml" />
+    <include file="objects/overcooked/robots/robot_A/body.xml" />
+    <include file="objects/overcooked/robots/robot_B/body.xml" />
+  </worldbody>
+  <contact>
+    <include file="objects/overcooked/robots/robot_A/contacts.xml" />
+  </contact>
+  <contact>
+    <include file="objects/overcooked/robots/robot_B/contacts.xml" />
+  </contact>
+  <actuator>
+    <include file="objects/overcooked/robots/robot_A/actuators.xml" />
+    <include file="objects/overcooked/robots/robot_B/actuators.xml" />
+  </actuator>
+</mujoco>

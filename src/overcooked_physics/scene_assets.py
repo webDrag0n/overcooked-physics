@@ -20,11 +20,19 @@ def scene_dependencies(scene_file):
         if not current.is_file():
             raise FileNotFoundError(f"MJCF include not found: {current}")
         active.add(current)
+        if current.suffix.lower() not in (".xml", ".mjcf"):
+            active.remove(current)
+            visited.add(current)
+            return
         root = ET.parse(current).getroot()
-        for include in root.iter("include"):
-            filename = include.get("file")
+        for element in root.iter():
+            if element.tag not in ("include", "texture", "mesh", "skin", "hfield", "model"):
+                continue
+            filename = element.get("file")
             if not filename:
-                raise ValueError(f"MJCF include without a file attribute in {current}")
+                if element.tag == "include":
+                    raise ValueError(f"MJCF include without a file attribute in {current}")
+                continue
             dependency = (current.parent / filename).resolve()
             if not dependency.is_relative_to(scene_root):
                 raise ValueError(f"Scene dependency escapes its scene directory: {dependency}")

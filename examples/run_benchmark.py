@@ -20,8 +20,13 @@ def main():
     parser.add_argument("--allow-overwrite", action="store_true")
     args = parser.parse_args()
 
-    with open(args.config, encoding="utf-8") as handle:
+    config_path = Path(args.config).resolve()
+    with open(config_path, encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
+    if config.get("scene_file"):
+        scene_file = Path(config["scene_file"])
+        if not scene_file.is_absolute():
+            config["scene_file"] = str((config_path.parent / scene_file).resolve())
     config["randomize"] = bool(args.randomize or config.get("randomize", False))
     config["navigation"] = args.navigation
     config["render"] = args.render

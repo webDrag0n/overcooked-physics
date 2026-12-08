@@ -39,14 +39,24 @@ class Overcooked3DConnector(Transport3DConnector):
         self.active_target = [None, None]
         self.paths = [None, None]
         self.path_indices = [0, 0]
+        obstacle_geoms = [f"{body_name}_base" for body_name in (
+            "beef_station", "lettuce_station", "bread_station",
+            "assembly_station", "serve_station", "trash_bin",
+        )]
+        obstacle_geoms.extend(
+            self._env.model.geom(index).name
+            for index in range(self._env.model.ngeom)
+            if (self._env.model.geom(index).name or "").startswith("nav_")
+        )
         obstacles = []
-        for body_name in ("beef_station", "lettuce_station", "bread_station",
-                          "assembly_station", "serve_station", "trash_bin"):
-            geom_name = f"{body_name}_base"
+        for geom_name in obstacle_geoms:
             center = self._env.data.geom(geom_name).xpos
             size = self._env.model.geom(geom_name).size
             obstacles.append((center[0], center[1], size[0], size[1]))
-        self.navigator = GridNavigator(obstacles)
+        self.navigator = GridNavigator(
+            obstacles,
+            clearance=float(self.cfg.get("navigation_clearance", 0.32)),
+        )
         self._env.model.geom("burger_geom").rgba = np.array([0.75, 0.35, 0.08, 0.04])
         return result
 
@@ -67,7 +77,8 @@ class Overcooked3DConnector(Transport3DConnector):
         if target in offsets:
             position += offsets[target]
         elif target == "handover":
-            position[1] += -0.28 if agent_idx == 0 else 0.28
+            offset = float(self.cfg.get("handover_offset", 0.28))
+            position[1] += -offset if agent_idx == 0 else offset
         return position
 
     def _goto(self, agent_idx, target):
@@ -119,10 +130,24 @@ class Overcooked3DConnector(Transport3DConnector):
             return GroundResult(done=True, status=f"Failed, cannot pick {object_name}")
         if self.holders[object_name] is not None:
             return GroundResult(done=True, status=f"Failed, {object_name} already held")
-        if self._distance(agent_idx, self._env.object_position(object_name)[:2]) > 0.85:
+        if self._distance(agent_idx, self._env.object_position(object_name)[:2]) > float(self.cfg.get("pickup_range", 0.85)):
             return GroundResult(done=True, status=f"Failed, {object_name} out of pickup range")
         self.holders[object_name] = self._label(agent_idx)
         return GroundResult(done=True, status="Succeeded", env_action={"pick": object_name})
+
+    def _placement_position(self, destination, object_name, default_height):
+        x, y = self.stations[destination]
+        if not self.cfg.get("auto_surface_height", False):
+            return np.array([x, y, default_height])
+        body_name = {
+            "assembly": "assembly_station",
+            "serve": "serve_station",
+            "trash_bin": "trash_bin",
+        }[destination]
+        base_name = f"{body_name}_base"
+        surface = self._env.data.geom(base_name).xpos[2] + self._env.model.geom(base_name).size[2]
+        object_height = self._env.model.geom(f"{object_name}_geom").size[2]
+        return np.array([x, y, surface + object_height + 0.02])
 
     def _place(self, agent_idx, destination):
         if destination == "assembly":
@@ -135,7 +160,7 @@ class Overcooked3DConnector(Transport3DConnector):
             self.holders["burger"] = "B"
             self.assembled = True
             self._env.model.geom("burger_geom").rgba = np.array([0.75, 0.35, 0.08, 1.0])
-            self._env.set_object_pose("burger", np.array([2.0, 1.5, 0.18]))
+            self._env.set_object_pose("burger", self._placement_position(destination, "burger", 0.18))
             return GroundResult(done=True, status="Succeeded", env_action={"assemble": "BeefBurger"})
         if destination == "serve":
             if self.holders["burger"] != "B":
@@ -144,7 +169,7 @@ class Overcooked3DConnector(Transport3DConnector):
                 return GroundResult(done=True, status="Failed, serve station out of range")
             self.holders["burger"] = None
             self.served = True
-            self._env.set_object_pose("burger", np.array([-2.0, 1.5, 0.18]))
+            self._env.set_object_pose("burger", self._placement_position(destination, "burger", 0.18))
             return GroundResult(done=True, status="Succeeded", env_action={"serve": "BeefBurger"})
         if destination == "trash_bin":
             if self.holders["trash"] != "A":
@@ -153,7 +178,7 @@ class Overcooked3DConnector(Transport3DConnector):
                 return GroundResult(done=True, status="Failed, trash_bin out of range")
             self.holders["trash"] = None
             self.trash_disposed = True
-            self._env.set_object_pose("trash", np.array([2.5, 1.5, 0.16]))
+            self._env.set_object_pose("trash", self._placement_position(destination, "trash", 0.16))
             return GroundResult(done=True, status="Succeeded", env_action={"place": "trash"})
         return GroundResult(done=True, status=f"Failed, unknown destination {destination}")
 
@@ -217,7 +242,7 @@ class Overcooked3DConnector(Transport3DConnector):
         state.partner_at_handover = self._at(1 - agent_idx, "handover", tolerance=0.35)
         state.at_assembly = self._at(agent_idx, "assembly", tolerance=0.80)
         state.at_serve = self._at(agent_idx, "serve", tolerance=0.80)
-        state.at_trash = self._at(agent_idx, "trash", tolerance=0.75)
+        state.at_trash = self._at(agent_idx, "trash", tolerance=float(self.cfg.get("trash_tolerance", 0.75)))
         state.at_trash_bin = self._at(agent_idx, "trash_bin", tolerance=0.80)
         state.signature = (
             tuple(np.round(self._env.robot_position(agent_idx), 2)),

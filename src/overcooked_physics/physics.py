@@ -8,8 +8,10 @@ import mujoco
 
 
 class Transport3DEnv:
-    def __init__(self, scene_file, seed=0, randomize=False, render=False, drive_model="kinematic"):
+    def __init__(self, scene_file, seed=0, randomize=False, render=False, drive_model="kinematic",
+                 render_width=800, render_height=600, custom_cameras=False):
         self.drive_model = drive_model
+        self.custom_cameras = custom_cameras
         self.model = mujoco.MjModel.from_xml_path(str(Path(scene_file).resolve()))
         self.data = mujoco.MjData(self.model)
         self.rng = np.random.default_rng(seed)
@@ -17,7 +19,7 @@ class Transport3DEnv:
         self._initial_qpos = np.array(self.data.qpos, copy=True)
         self.renderer = None
         if render:
-            self.renderer = mujoco.Renderer(self.model, height=600, width=800)
+            self.renderer = mujoco.Renderer(self.model, height=render_height, width=render_width)
         if drive_model == "mecanum":
             self.actuators = {
                 f"{robot}_{corner}_motor": mujoco.mj_name2id(
@@ -128,7 +130,7 @@ class Transport3DEnv:
         if self.renderer is None:
             raise RuntimeError("Rendering was not enabled for this environment")
         self.renderer.update_scene(self.data, camera=camera)
-        if camera == "side":
+        if camera == "side" and not self.custom_cameras:
             view = self.renderer.scene.camera[0]
             view.forward = np.array([0.0, 0.857142857, -0.514285714])
             view.up = np.array([0.0, 0.514285714, 0.857142857])

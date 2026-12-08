@@ -1,0 +1,4 @@
+<mujoco model="overcooked_cameras">
+  <camera name="overview" pos="0 0 9.0" quat="1 0 0 0" />
+  <camera name="side" pos="8 -10 8" xyaxes="0.794357833 0.607450108 -0.000000000 -0.377832432 0.494088565 0.783019248" />
+</mujoco>

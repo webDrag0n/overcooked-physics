@@ -1,0 +1,6 @@
+<mujoco model="overcooked_beef">
+  <body name="payload" pos="-2.2 2.95 0.37">
+    <joint name="payload_free" type="free" />
+    <geom name="payload_geom" type="box" pos="0 0 0" size="0.10 0.10 0.06" rgba="0.75 0.16 0.13 1" mass="0.4" />
+  </body>
+</mujoco>

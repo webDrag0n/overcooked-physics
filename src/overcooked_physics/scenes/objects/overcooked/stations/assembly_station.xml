@@ -1,0 +1,10 @@
+<mujoco model="overcooked_assembly_station">
+  <body name="assembly_station" pos="2.95 1.0 0">
+    <geom name="assembly_station_base" type="box" pos="0 0 0.15" size="0.36 0.36 0.15" rgba="0.40 0.29 0.62 1" />
+    <geom name="stove_pot" type="cylinder" pos="0 0 0.37" size="0.17 0.07" rgba="0.16 0.18 0.21 1" contype="0" conaffinity="0" />
+    <geom name="stove_pot_inner" type="cylinder" pos="0 0 0.442" size="0.135 0.005" rgba="0.04 0.05 0.06 1" contype="0" conaffinity="0" />
+    <geom name="pot_handle_-0.22" type="box" pos="-0.22 0 0.39" size="0.05 0.035 0.025" rgba="0.12 0.13 0.15 1" contype="0" conaffinity="0" />
+    <geom name="pot_handle_0.22" type="box" pos="0.22 0 0.39" size="0.05 0.035 0.025" rgba="0.12 0.13 0.15 1" contype="0" conaffinity="0" />
+    <geom name="cook_label" type="plane" pos="-0.25 0 0.306" size="0.28 0.08 0.001" material="oc_label_cook" contype="0" conaffinity="0" quat="0.707106781 0 0 0.707106781" />
+  </body>
+</mujoco>

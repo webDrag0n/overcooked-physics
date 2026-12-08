@@ -37,6 +37,22 @@ class Action:
 class OvercookedPhysicsEnv:
     def __init__(self, scene_file=None, **config):
         package_root = Path(__file__).resolve().parent
+        scene_path = package_root / "scenes" / "overcooked_kitchen.xml" if scene_file is None else Path(scene_file)
+        scene_preset = config.pop(
+            "scene_preset",
+            "overcooked" if scene_path.name == "overcooked_kitchen.xml" else "classic",
+        )
+        preset_defaults = {
+            "render_width": 1200 if scene_preset == "overcooked" else 800,
+            "render_height": 900 if scene_preset == "overcooked" else 600,
+            "custom_cameras": scene_preset == "overcooked",
+            "handoff_range": 1.5 if scene_preset == "overcooked" else 0.85,
+            "handover_offset": 0.60 if scene_preset == "overcooked" else 0.28,
+            "auto_surface_height": scene_preset == "overcooked",
+            "navigation_clearance": 0.28 if scene_preset == "overcooked" else 0.32,
+            "pickup_range": 0.95 if scene_preset == "overcooked" else 0.85,
+            "trash_tolerance": 0.95 if scene_preset == "overcooked" else 0.75,
+        }
         scoring = {
             "serve": 100.0,
             "trash_disposal": 50.0,
@@ -45,13 +61,15 @@ class OvercookedPhysicsEnv:
             **config.pop("scoring", {}),
         }
         self.config = {
-            "scene_file": str(package_root / "scenes" / "kitchen_scene.xml") if scene_file is None else scene_file,
+            "scene_file": str(scene_path),
+            "scene_preset": scene_preset,
             "drive_model": "mecanum",
             "horizon": 40000,
             "speed": 0.5,
             "deadline": 30000,
             "navigation": "astar",
             "scoring": scoring,
+            **preset_defaults,
             **config,
         }
         self.connector = Overcooked3DConnector(self.config)

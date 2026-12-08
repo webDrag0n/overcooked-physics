@@ -1,0 +1,7 @@
+<mujoco model="overcooked_trash_source">
+  <body name="trash_source" pos="-2.95 -1.8 0">
+    <geom name="nav_trash_source_base" type="box" pos="0 0 0.15" size="0.36 0.36 0.15" rgba="0.38 0.40 0.42 1" />
+    <geom name="scraps_area" type="cylinder" pos="0 0 0.307" size="0.20 0.006" rgba="0.20 0.23 0.25 1" contype="0" conaffinity="0" />
+    <geom name="scraps_label" type="plane" pos="0.25 0 0.306" size="0.28 0.08 0.001" material="oc_label_scraps" contype="0" conaffinity="0" quat="0.707106781 0 0 -0.707106781" />
+  </body>
+</mujoco>

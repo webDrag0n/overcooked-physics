@@ -1,0 +1,9 @@
+<mujoco model="overcooked_bread_station">
+  <body name="bread_station" pos="2.2 2.95 0">
+    <geom name="bread_station_base" type="box" pos="0 0 0.15" size="0.36 0.36 0.15" rgba="0.78 0.57 0.24 1" />
+    <geom name="bread_station_back" type="box" pos="0 0.32 0.36" size="0.32 0.035 0.06" rgba="0.78 0.57 0.24 1" contype="0" conaffinity="0" />
+    <geom name="bread_station_left" type="box" pos="-0.32 0 0.36" size="0.035 0.32 0.06" rgba="0.78 0.57 0.24 1" contype="0" conaffinity="0" />
+    <geom name="bread_station_right" type="box" pos="0.32 0 0.36" size="0.035 0.32 0.06" rgba="0.78 0.57 0.24 1" contype="0" conaffinity="0" />
+    <geom name="bread_label" type="plane" pos="0 -0.25 0.306" size="0.28 0.08 0.001" material="oc_label_bread" contype="0" conaffinity="0" />
+  </body>
+</mujoco>

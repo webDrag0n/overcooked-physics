@@ -25,6 +25,9 @@ class Transport3DConnector(EnvConnector):
             randomize=bool(self.cfg.get("randomize", False)),
             render=bool(display or self.cfg.get("render", False)),
             drive_model=self.cfg.get("drive_model", "kinematic"),
+            render_width=int(self.cfg.get("render_width", 800)),
+            render_height=int(self.cfg.get("render_height", 600)),
+            custom_cameras=bool(self.cfg.get("custom_cameras", False)),
         )
         self.stations = {
             "start": np.array([-2.0, -1.5]),
@@ -132,7 +135,7 @@ class Transport3DConnector(EnvConnector):
         if self.holders["payload"] != "A":
             return GroundResult(done=True, status="Failed, robot A is not holding payload")
         separation = float(np.linalg.norm(self._env.robot_position(0) - self._env.robot_position(1)))
-        if separation > 0.85:
+        if separation > float(self.cfg.get("handoff_range", 0.85)):
             return GroundResult(done=True, status=f"Failed, robots too far for handoff ({separation:.2f}m)")
         self.holders["payload"] = "B"
         return GroundResult(done=True, status="Succeeded", env_action={"handoff": "A->B", "distance": separation})

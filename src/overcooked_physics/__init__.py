@@ -1,4 +1,4 @@
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from overcooked_physics.api import Action, OvercookedPhysicsEnv
 from overcooked_physics.api_types import EnvConnector, GroundResult

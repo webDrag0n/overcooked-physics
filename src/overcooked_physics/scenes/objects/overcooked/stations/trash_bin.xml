@@ -1,0 +1,8 @@
+<mujoco model="overcooked_trash_bin">
+  <body name="trash_bin" pos="2.95 -1.8 0">
+    <geom name="trash_bin_base" type="box" pos="0 0 0.15" size="0.36 0.36 0.15" rgba="0.30 0.33 0.36 1" />
+    <geom name="trash_rim" type="cylinder" pos="0 0 0.35" size="0.19 0.05" rgba="0.18 0.20 0.22 1" contype="0" conaffinity="0" />
+    <geom name="trash_opening" type="cylinder" pos="0 0 0.401" size="0.15 0.005" rgba="0.03 0.04 0.05 1" contype="0" conaffinity="0" />
+    <geom name="trash_label" type="plane" pos="-0.25 0 0.306" size="0.28 0.08 0.001" material="oc_label_trash" contype="0" conaffinity="0" quat="0.707106781 0 0 0.707106781" />
+  </body>
+</mujoco>

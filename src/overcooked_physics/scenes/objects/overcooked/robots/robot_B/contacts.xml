@@ -1,0 +1,6 @@
+<mujoco model="overcooked_contacts">
+  <pair name="robot_B_fl_contact" geom1="floor" geom2="robot_B_fl_wheel" condim="6" friction="0.05 0.5 0.005 0.0001 0.0001" />
+  <pair name="robot_B_fr_contact" geom1="floor" geom2="robot_B_fr_wheel" condim="6" friction="0.05 0.5 0.005 0.0001 0.0001" />
+  <pair name="robot_B_rl_contact" geom1="floor" geom2="robot_B_rl_wheel" condim="6" friction="0.05 0.5 0.005 0.0001 0.0001" />
+  <pair name="robot_B_rr_contact" geom1="floor" geom2="robot_B_rr_wheel" condim="6" friction="0.05 0.5 0.005 0.0001 0.0001" />
+</mujoco>
