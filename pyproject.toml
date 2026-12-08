@@ -27,6 +27,11 @@ dependencies = [
   "PyYAML>=6",
 ]
 
+[project.urls]
+Homepage = "https://github.com/webDrag0n/overcooked-physics"
+Repository = "https://github.com/webDrag0n/overcooked-physics.git"
+Issues = "https://github.com/webDrag0n/overcooked-physics/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["overcooked_physics*"]

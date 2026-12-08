@@ -1,6 +1,6 @@
 # Overcooked-Physics
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](#overcooked-physics)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![MuJoCo 3.x](https://img.shields.io/badge/MuJoCo-3.1%2B-orange.svg)](https://mujoco.org/)
 [![Scene modules](https://img.shields.io/badge/MJCF-36%20modular%20assets-purple.svg)](#composable-scene-library)
@@ -54,7 +54,8 @@ The scripted baseline collects ingredients, hands beef from robot A to robot B, 
 ### Install from source
 
 ```bash
-cd overcooked_physics
+git clone https://github.com/webDrag0n/overcooked-physics.git
+cd overcooked-physics
 python -m pip install .
 ```
 
