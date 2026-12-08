@@ -32,7 +32,10 @@ Overcooked-Physics is a standalone framework, not a wrapper around the official 
 The scripted baseline collects ingredients, hands beef from robot A to robot B, assembles and serves a burger, and clears the trash.
 
 <p align="center">
-  <a href="docs/images/demo.gif"><strong>Watch the full episode GIF</strong></a>
+  <img src="docs/images/demo.gif" alt="Animated two-robot cooperative cooking episode" width="800">
+</p>
+<p align="center">
+  <a href="docs/images/demo.gif">Open the full-resolution GIF</a>
 </p>
 
 <details>
