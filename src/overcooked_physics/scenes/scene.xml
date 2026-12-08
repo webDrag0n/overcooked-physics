@@ -1,0 +1,26 @@
+<mujoco model="dualbot_transport">
+  <option timestep="0.01" gravity="0 0 -9.81" integrator="Euler" />
+  <visual>
+    <global offwidth="800" offheight="600" />
+    <headlight ambient="0.45 0.45 0.45" diffuse="0.75 0.75 0.75" />
+    <rgba haze="0.9 0.95 1.0 1.0" />
+  </visual>
+  <worldbody>
+    <include file="objects/transport/environment/lights.xml" />
+    <include file="objects/transport/environment/floor.xml" />
+    <include file="objects/transport/environment/cameras.xml" />
+    <include file="objects/transport/stations/start_bin.xml" />
+    <include file="objects/transport/stations/target_bin.xml" />
+    <include file="objects/transport/stations/trash_bin.xml" />
+    <include file="objects/transport/stations/handover_station.xml" />
+    <include file="objects/transport/stations/trash_source.xml" />
+    <include file="objects/transport/robots/robot_A/body.xml" />
+    <include file="objects/transport/robots/robot_B/body.xml" />
+    <include file="objects/transport/items/payload.xml" />
+    <include file="objects/transport/items/trash.xml" />
+  </worldbody>
+  <actuator>
+    <include file="objects/transport/robots/robot_A/actuators.xml" />
+    <include file="objects/transport/robots/robot_B/actuators.xml" />
+  </actuator>
+</mujoco>

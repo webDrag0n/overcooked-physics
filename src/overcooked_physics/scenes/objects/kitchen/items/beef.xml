@@ -1,0 +1,6 @@
+<mujoco model="kitchen_beef">
+  <body name="payload" pos="-2.5 -1.5 0.17">
+    <joint name="payload_free" type="free" />
+    <geom name="payload_geom" type="box" size="0.10 0.10 0.06" rgba="0.65 0.12 0.10 1" mass="0.4" />
+  </body>
+</mujoco>

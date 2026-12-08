@@ -1,0 +1,6 @@
+<mujoco model="transport_payload">
+  <body name="payload" pos="-2 -1.5 0.16">
+    <joint name="payload_free" type="free" />
+    <geom name="payload_geom" type="box" size="0.10 0.10 0.10" rgba="0.15 0.75 0.25 1" mass="1" friction="0.6 0.005 0.0001" />
+  </body>
+</mujoco>

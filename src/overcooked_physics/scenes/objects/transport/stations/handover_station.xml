@@ -1,0 +1,6 @@
+<mujoco model="transport_handover_station">
+  <body name="handover_station" pos="0 0 0.012">
+    <geom type="cylinder" size="0.55 0.012" rgba="0.9 0.7 0.15 0.45" contype="0" conaffinity="0" />
+    <geom type="cylinder" size="0.48 0.014" rgba="0.9 0.7 0.15 0.25" contype="0" conaffinity="0" />
+  </body>
+</mujoco>

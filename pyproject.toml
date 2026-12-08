@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "overcooked-physics"
+version = "0.3.0"
+description = "Composable MuJoCo robot kitchens with complete trajectories, scoring, and deterministic replay"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+keywords = ["robotics", "mujoco", "multi-agent", "benchmark", "overcooked"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "mujoco>=3.1,<4",
+  "numpy>=1.24",
+  "Pillow>=9",
+  "PyYAML>=6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["overcooked_physics*"]
+
+[tool.setuptools.package-data]
+overcooked_physics = [
+  "scenes/*.xml",
+  "scenes/objects/*/*.xml",
+  "scenes/objects/*/*/*.xml",
+  "scenes/objects/*/*/*/*.xml",
+]

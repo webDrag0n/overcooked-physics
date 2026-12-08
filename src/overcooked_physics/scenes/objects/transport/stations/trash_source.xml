@@ -1,0 +1,5 @@
+<mujoco model="transport_trash_source">
+  <body name="trash_source" pos="1.5 -1.5 0.01">
+    <geom type="cylinder" size="0.32 0.01" rgba="0.65 0.25 0.25 0.35" contype="0" conaffinity="0" />
+  </body>
+</mujoco>

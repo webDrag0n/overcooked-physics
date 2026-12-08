@@ -1,0 +1,6 @@
+include LICENSE
+include README.md
+recursive-include config *.yaml
+recursive-include docs/images *.png *.gif
+recursive-include examples *.py
+recursive-include src/overcooked_physics/scenes *.xml

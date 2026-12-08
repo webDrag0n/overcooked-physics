@@ -1,0 +1,413 @@
+# Overcooked-Physics
+
+[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](#overcooked-physics)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![MuJoCo 3.x](https://img.shields.io/badge/MuJoCo-3.1%2B-orange.svg)](https://mujoco.org/)
+[![Scene modules](https://img.shields.io/badge/MJCF-36%20modular%20assets-purple.svg)](#composable-scene-library)
+[![Physics replay](https://img.shields.io/badge/physics%20replay-verified-success.svg)](#validation)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+**An open-source MuJoCo benchmark for two-robot cooperative cooking, with composable 3D scenes, complete physics trajectories, configurable scoring, multi-seed evaluation, and deterministic replay.**
+
+Overcooked-Physics is a standalone framework, not a wrapper around the official Overcooked environment. It does not require Robosuite or the parent DPT-Agent project.
+
+<p align="center">
+  <img src="docs/images/kitchen_overview.png" alt="Two mecanum robots in the Overcooked-Physics kitchen" width="800">
+</p>
+
+[Installation](#installation) · [Quickstart](#quickstart) · [Scene library](#composable-scene-library) · [Benchmark](#benchmark) · [Trajectory format](#trajectory-format) · [Replay](#replay-validation) · [Contributing](#contributing) · [License](#license)
+
+## Features
+
+- **Composable MJCF assets:** 36 independent environment, station, item, and robot XML modules shared by two scenes.
+- **Two mecanum robots:** free rigid-body chassis, four driven wheel axles, eight passive rollers per wheel, and force/torque-level control.
+- **Collaborative cooking:** ingredient collection, robot-to-robot handoff, burger assembly, delivery, and trash cleanup.
+- **Complete records:** streaming JSONL.GZ transitions with observations, high-level and grounded actions, rewards, orders, and `qpos/qvel/ctrl`.
+- **Reproducible evaluation:** seeds, scoring weights, scene bundles, source hashes, multi-seed metrics, and CSV export.
+- **Deterministic replay:** validate every recorded physics transition and regenerate rendered demonstrations.
+- **Portable assets:** all MJCF modules are included in the wheel and copied into each recorded episode.
+
+## Demonstration
+
+The scripted baseline collects ingredients, hands beef from robot A to robot B, assembles and serves a burger, and clears the trash.
+
+<p align="center">
+  <a href="docs/images/demo.gif"><strong>Watch the full episode GIF</strong></a>
+</p>
+
+<details>
+<summary><strong>View the seven task stages</strong></summary>
+<br>
+<p align="center">
+  <img src="docs/images/task_stages.png" alt="Seven stages of a successful cooperative cooking episode" width="800">
+</p>
+</details>
+
+## Installation
+
+### Requirements
+
+- Python 3.10 or newer
+- MuJoCo 3.1 or newer, below 4.0
+- EGL for headless rendering on Linux servers
+
+### Install from source
+
+```bash
+cd overcooked_physics
+python -m pip install .
+```
+
+For development:
+
+```bash
+python -m pip install -e .
+```
+
+For headless rendering:
+
+```bash
+export MUJOCO_GL=egl
+```
+
+All runtime dependencies are declared in [`pyproject.toml`](pyproject.toml). No additional package is required for trajectory recording or replay.
+
+## Quickstart
+
+Run three seeded benchmark episodes with small initial beef and trash position perturbations:
+
+```bash
+python examples/run_benchmark.py \
+  --seeds 0 1 2 \
+  --randomize \
+  --output-dir results/benchmark/full \
+  --allow-overwrite
+```
+
+Run and render one fully recorded episode:
+
+```bash
+MUJOCO_GL=egl python examples/run_kitchen.py \
+  --output-dir results/demo \
+  --allow-overwrite
+```
+
+Use the Python API with a custom policy:
+
+```python
+from overcooked_physics import Action, KitchenPolicy, run_benchmark, run_episode
+
+result = run_episode(
+    KitchenPolicy(),
+    "results/my_episode",
+    seed=0,
+    config={"randomize": True, "render": False},
+)
+
+summary = run_benchmark(
+    lambda seed: KitchenPolicy(),
+    seeds=[0, 1, 2],
+    output_dir="results/my_benchmark",
+    config={"randomize": True, "render": False},
+)
+```
+
+A custom policy implements `action(agent_idx, observation)` and returns an `Action` or `None`. High-level actions must remain active until their `GroundResult.done` is true; `run_episode` handles this persistence automatically.
+
+Available action constructors include:
+
+```python
+Action.goto("beef")
+Action.pick("payload")
+Action.handoff()
+Action.place("assembly")
+Action.place("serve")
+Action.wait()
+```
+
+## Composable scene library
+
+The default kitchen and transport scenes are now compositions of independent files rather than monolithic XML documents.
+
+```text
+src/overcooked_physics/scenes/
+├── kitchen_scene.xml
+├── scene.xml
+└── objects/
+    ├── kitchen/
+    │   ├── environment/       # floor, cameras, lights
+    │   ├── stations/          # 8 station and source modules
+    │   ├── items/             # beef, lettuce, bread, burger, trash
+    │   └── robots/
+    │       ├── robot_A/       # body, actuators, contacts
+    │       └── robot_B/       # body, actuators, contacts
+    └── transport/
+        ├── environment/
+        ├── stations/
+        ├── items/
+        └── robots/
+```
+
+The kitchen has 22 modules and the transport scene has 14. Environment files can contain related cameras or lights; every physical station and item has its own body XML. Robot bodies, actuators, and contacts are separated because MJCF requires them under different parent elements.
+
+### Item names
+
+The filename can differ from the stable MJCF identifier used by the policy and connector:
+
+| Module | MJCF body | Purpose |
+| --- | --- | --- |
+| `objects/kitchen/items/beef.xml` | `payload` | Beef collected by robot A |
+| `objects/kitchen/items/lettuce.xml` | `lettuce` | Burger ingredient collected by robot B |
+| `objects/kitchen/items/bread.xml` | `bread` | Burger ingredient collected by robot B |
+| `objects/kitchen/items/burger.xml` | `burger` | Assembled product |
+| `objects/kitchen/items/trash.xml` | `trash` | Item cleared by robot A |
+
+### Recompose a scene
+
+An excerpt from [`kitchen_scene.xml`](src/overcooked_physics/scenes/kitchen_scene.xml):
+
+```xml
+<worldbody>
+  <include file="objects/kitchen/environment/floor.xml" />
+  <include file="objects/kitchen/stations/beef_station.xml" />
+  <include file="objects/kitchen/items/beef.xml" />
+  <include file="objects/kitchen/robots/robot_A/body.xml" />
+</worldbody>
+
+<contact>
+  <include file="objects/kitchen/robots/robot_A/contacts.xml" />
+</contact>
+
+<actuator>
+  <include file="objects/kitchen/robots/robot_A/actuators.xml" />
+</actuator>
+```
+
+Copy the full scene root and change or add include paths to create a new layout. Duplicate an object XML before changing its pose, color, or geometry if you want to preserve the original variant. Include paths are relative to the root scene, so keep the `objects/` directory beside it.
+
+The built-in BeefBurger task expects both robots and all required objects. Preserve identifiers such as `payload`, `robot_A`, `robot_B`, and their joint names unless you also update the connector and policy. Station targets are read from named MJCF bodies at reset, and navigation obstacles use the corresponding `*_base` geometry centers and sizes. Moving a station and its item therefore updates the task target and A* obstacle automatically; preserve the base-geometry naming convention for solid stations.
+
+A custom scene can be loaded with:
+
+```python
+from overcooked_physics import OvercookedPhysicsEnv
+
+env = OvercookedPhysicsEnv(scene_file="path/to/custom_scene.xml")
+```
+
+To export a flattened, standalone MJCF without includes:
+
+```python
+from overcooked_physics.scene_assets import flatten_scene_xml
+
+xml = flatten_scene_xml("src/overcooked_physics/scenes/kitchen_scene.xml")
+```
+
+`scene_assets.copy_scene_bundle()` copies a root scene and all recursive dependencies. The benchmark uses the same utility and records a hash for every asset plus a combined scene-bundle hash.
+
+## Benchmark
+
+### Task and termination
+
+A successful episode requires **both** burger delivery and trash disposal. The default environment horizon is 40,000 physics steps, with `dt = 0.002` seconds. `--max-steps` can impose a smaller evaluation cap.
+
+- `termination_reason=success`: all task goals are complete.
+- `termination_reason=max_steps`: the external evaluation cap was reached.
+- `termination_reason=horizon`: the environment horizon was reached.
+- `truncated=true`: the episode ended without task success.
+
+Capped failures are still complete recordings and are retained for analysis.
+
+### Scoring
+
+The original team score is preserved and configurable in [`config/kitchen.yaml`](config/kitchen.yaml):
+
+```yaml
+scoring:
+  serve: 100.0
+  trash_disposal: 50.0
+  step_cost: 0.003
+  late_failure: 50.0
+```
+
+At physics step `t`:
+
+```text
+score(t) = 100 * served
+         + 50 * trash_disposed
+         - 0.003 * t
+         - 50 * (t > deadline and not success)
+```
+
+The default deadline is 30,000 steps. A positive score alone does not imply success. `task_credit` is the sum of delivery and cleanup credits; `task_fraction` divides it by the maximum 150 task credits. Ingredient pickup and handoff milestones are logged but do not directly add score.
+
+The shared team reward is the change in cumulative score:
+
+```text
+reward(t) = score(t) - score(t-1)
+sum(reward) = final_score - initial_score
+```
+
+`OvercookedPhysicsEnv.step()` returns `(observation, cumulative_score, environment_done, info)`. Use `info["reward"]` for the incremental reward and `info["score_breakdown"]` for individual score terms. Every result also includes `reward_sum` and `score_consistency_error`.
+
+### Negative controls
+
+```bash
+python examples/run_benchmark.py \
+  --policy no_handoff --seeds 0 --max-steps 20000 \
+  --output-dir results/benchmark/no_handoff
+
+python examples/run_benchmark.py \
+  --navigation direct --seeds 0 --max-steps 20000 \
+  --output-dir results/benchmark/direct_nav
+```
+
+### Metrics
+
+Each episode records:
+
+- success, termination reason, physics steps, simulated time, and wall time;
+- score components, total reward, and normalized task completion;
+- first-completion times for eight task milestones;
+- per-agent and total travel distance, and robot separation;
+- policy calls, operator counts, action completions, failures, failure reasons, and idle steps.
+
+Cross-seed output includes success rate, score and step statistics, successful-episode steps, path length, milestone completion rates, action failures, and total runtime. Standard deviations are population standard deviations. Small seed counts are functional checks, not substitutes for statistical evaluation.
+
+## Trajectory format
+
+```text
+results/benchmark/full/
+├── summary.json
+├── episodes.csv
+└── episodes/
+    └── seed_0/
+        ├── result.json
+        ├── trajectory.jsonl.gz
+        ├── scene.xml
+        └── objects/              # all recursive MJCF dependencies
+```
+
+- **`summary.json`** — resolved configuration, environment metadata, episode summaries, and aggregates.
+- **`episodes.csv`** — one row per episode for plotting and statistical analysis.
+- **`result.json`** — score breakdown, termination, milestones, metrics, runtime provenance, and file hashes.
+- **`trajectory.jsonl.gz`** — streaming JSON records; the full episode is not accumulated in memory.
+- **`scene.xml` and `objects/`** — exact scene inputs required to reproduce the episode.
+
+The `episode_start` record contains configuration, initial observations and physics state, RNG state, package/Python/MuJoCo versions, policy source hash, and scene-bundle metadata. Each `transition` contains:
+
+| Fields | Contents |
+| --- | --- |
+| `observation`, `next_observation` | Structured per-agent observations before and after the step |
+| `actions`, `policy_actions`, `new_actions` | Persistent commands, newly requested commands, and request flags |
+| `ground_results` | Completion, failure status, and grounded action for each robot |
+| `reward`, `score`, `score_breakdown` | Shared incremental reward, cumulative score, and score terms |
+| `state`, `orders` | Holders, recipe progress, robot positions, and order completion |
+| `physics` | Post-step MuJoCo `qpos`, `qvel`, and `ctrl` |
+| `done`, `environment_done`, `terminated`, `truncated` | External and environment termination flags |
+
+`step` is a zero-based transition index, while `state.t` is the number of completed physics steps. The default kitchen has 121 `qpos`, 114 `qvel`, and 14 `ctrl` values. The final `episode_end` record repeats the episode summary.
+
+Read a trajectory as a stream:
+
+```python
+from overcooked_physics import read_records
+
+records = read_records("results/benchmark/full/episodes/seed_0/trajectory.jsonl.gz")
+header = next(records)
+for record in records:
+    if record["record_type"] == "transition":
+        print(record["step"], record["reward"], record["score"])
+```
+
+Expect approximately 37–43 MiB per 20,000-step full-physics episode. RGB frames are sampled separately for visualization; numeric transitions cover every physics step.
+
+## Replay validation
+
+```bash
+MUJOCO_GL=egl python examples/replay_trajectory.py \
+  results/benchmark/full/episodes/seed_0/trajectory.jsonl.gz \
+  --output-dir results/replay/seed_0
+```
+
+Replay checks the initial state, every high-level action, every post-step `qpos/qvel/ctrl`, structured observations, environment state, score deltas, and termination flags. It validates all recorded scene-asset hashes and rejects missing or modified dependencies. Legacy monolithic scene recordings remain supported.
+
+The command writes `validation.json` and `replay.gif`. Use `--max-steps N` to validate a prefix; its report then has `complete=false`. The default absolute tolerance is `1e-9`. Exact reproducibility across different MuJoCo versions or hardware is not assumed.
+
+## Validation
+
+The following results used Python 3.11, MuJoCo 3.1.6, and the default scoring weights. The randomized aggregate uses seeds 0, 1, and 2.
+
+| Configuration | Seeds | Success rate | Score | Physics steps |
+| --- | --- | ---: | ---: | ---: |
+| Full policy, modular kitchen | 0 | 100% | 85.311 | 21,563 |
+| Recomposed beef station and item | 0 | 100% | 88.356 | 20,548 |
+| Full policy, randomized | 0, 1, 2 | 100% | 85.657 ± 0.318 | 21,447.7 mean |
+| No handoff, capped | 0 | 0% | -60.000 | 20,000 |
+| Direct navigation, capped | 0 | 0% | -60.000 | 20,000 |
+
+The six retained full-length benchmark trajectories passed hash, observation-chain, score-invariant, and gzip-footer checks. Their 125,906 transitions were replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score on the verified environment.
+
+The v0.3 modular default and recomposed episodes also passed complete replay with zero errors. In the recomposed example, both `beef_station` and `payload` move from `x=-2.5` to `x=-2.2`; the task target and A* obstacle update automatically without changing the policy. The source bundle is retained in `results/recombined_scene/scene/`, and the default validation is in `results/modular_scene/`.
+
+The modular and original scene compilers produce identical body, geometry, joint, actuator, contact, and initial-state data. Baseline episodes also expose 34 recoverable `bread out of pickup range` failures for robot B, demonstrating why action-level metrics are retained alongside task success.
+
+These scripted-controller results demonstrate framework functionality, not learned-policy improvement or conference-scale statistical evidence.
+
+## Project layout
+
+```text
+overcooked_physics/
+├── config/                     # benchmark and scoring defaults
+├── docs/images/                # real screenshots and demonstration GIF
+├── examples/                   # benchmark, demo, rendering, and replay CLIs
+├── src/overcooked_physics/
+│   ├── api.py                  # environment and action API
+│   ├── physics.py              # MuJoCo dynamics and mecanum control
+│   ├── connector.py            # task state machine and score components
+│   ├── benchmark.py            # episode and multi-seed runners
+│   ├── recording.py            # streaming trajectory records and integrity
+│   ├── metrics.py              # episode and aggregate metrics
+│   ├── replay.py               # deterministic trajectory validation
+│   ├── scene_assets.py         # includes, bundles, hashes, and flattening
+│   ├── models/                 # optional programmatic model generators
+│   └── scenes/                 # root scenes and independent object XMLs
+├── LICENSE
+├── MANIFEST.in
+├── pyproject.toml
+└── README.md
+```
+
+## Scope and limitations
+
+Chassis, wheel axles, contacts, and actuation are simulated by MuJoCo. The chassis controller also includes force/torque assistance and attitude feedback; this is not a wheel-torque-only vehicle model. Pick, handoff, assembly, delivery, and disposal are discrete, range-checked high-level operations with object attachment, not contact-rich robotic-arm manipulation.
+
+The current recipe uses fixed role assignments and an A* grid that models station obstacles, not general multi-robot motion planning or learned cooperation. The framework is at an alpha development stage and currently focuses on the BeefBurger and transport tasks.
+
+## Contributing
+
+Issues and focused pull requests are welcome. When changing scene assets or evaluation behavior:
+
+1. Keep the default score compatible, or explicitly version the benchmark and document the change.
+2. Validate all MJCF includes and preserve the stable identifiers required by existing policies.
+3. Record seeds, resolved configuration, and the complete scene bundle with experimental results.
+4. Run a short recording and replay before launching a long experiment:
+
+```bash
+python examples/run_kitchen.py \
+  --max-steps 40 --no-render \
+  --output-dir results/checks/smoke
+
+python examples/replay_trajectory.py \
+  results/checks/smoke/trajectory.jsonl.gz
+```
+
+Do not discard failed episodes or replace raw transition records with aggregate-only summaries.
+
+## License
+
+Overcooked-Physics is released under the [MIT License](LICENSE).
+
+## Acknowledgements
+
+Built with [MuJoCo](https://mujoco.org/). The task design is inspired by [Overcooked](https://github.com/HumanCompatibleAI/overcooked_ai), while using an independently implemented mobile-robot physics environment rather than the official Overcooked simulator.

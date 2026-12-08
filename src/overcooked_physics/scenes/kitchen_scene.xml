@@ -1,0 +1,38 @@
+<mujoco model="overcooked3d_kitchen">
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="Euler" />
+  <visual>
+    <global offwidth="800" offheight="600" />
+    <headlight ambient="0.45 0.45 0.45" diffuse="0.75 0.75 0.75" />
+    <rgba haze="0.9 0.95 1.0 1.0" />
+  </visual>
+  <worldbody>
+    <include file="objects/kitchen/environment/lights.xml" />
+    <include file="objects/kitchen/environment/floor.xml" />
+    <include file="objects/kitchen/environment/cameras.xml" />
+    <include file="objects/kitchen/stations/handover_station.xml" />
+    <include file="objects/kitchen/stations/trash_source.xml" />
+    <include file="objects/kitchen/stations/beef_station.xml" />
+    <include file="objects/kitchen/stations/lettuce_station.xml" />
+    <include file="objects/kitchen/stations/bread_station.xml" />
+    <include file="objects/kitchen/stations/assembly_station.xml" />
+    <include file="objects/kitchen/stations/serve_station.xml" />
+    <include file="objects/kitchen/stations/trash_bin.xml" />
+    <include file="objects/kitchen/items/beef.xml" />
+    <include file="objects/kitchen/items/lettuce.xml" />
+    <include file="objects/kitchen/items/bread.xml" />
+    <include file="objects/kitchen/items/trash.xml" />
+    <include file="objects/kitchen/items/burger.xml" />
+    <include file="objects/kitchen/robots/robot_A/body.xml" />
+    <include file="objects/kitchen/robots/robot_B/body.xml" />
+  </worldbody>
+  <contact>
+    <include file="objects/kitchen/robots/robot_A/contacts.xml" />
+  </contact>
+  <contact>
+    <include file="objects/kitchen/robots/robot_B/contacts.xml" />
+  </contact>
+  <actuator>
+    <include file="objects/kitchen/robots/robot_A/actuators.xml" />
+    <include file="objects/kitchen/robots/robot_B/actuators.xml" />
+  </actuator>
+</mujoco>

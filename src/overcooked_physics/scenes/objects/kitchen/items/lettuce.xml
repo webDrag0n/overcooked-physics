@@ -1,0 +1,6 @@
+<mujoco model="kitchen_lettuce">
+  <body name="lettuce" pos="0.0 -2.5 0.17">
+    <joint name="lettuce_free" type="free" />
+    <geom name="lettuce_geom" type="box" size="0.11 0.11 0.05" rgba="0.15 0.75 0.20 1" mass="0.4" />
+  </body>
+</mujoco>

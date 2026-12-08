@@ -1,0 +1,6 @@
+<mujoco model="kitchen_trash">
+  <body name="trash" pos="-2.5 1.0 0.12">
+    <joint name="trash_free" type="free" />
+    <geom name="trash_geom" type="box" size="0.08 0.08 0.08" rgba="0.25 0.25 0.25 1" mass="0.4" />
+  </body>
+</mujoco>

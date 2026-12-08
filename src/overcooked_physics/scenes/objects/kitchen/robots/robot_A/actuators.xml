@@ -1,0 +1,9 @@
+<mujoco model="kitchen_robot_A_actuators">
+  <velocity name="robot_A_fl_motor" joint="robot_A_fl_spin" kv="0.8" ctrlrange="-20 20" />
+  <velocity name="robot_A_fr_motor" joint="robot_A_fr_spin" kv="0.8" ctrlrange="-20 20" />
+  <velocity name="robot_A_rl_motor" joint="robot_A_rl_spin" kv="0.8" ctrlrange="-20 20" />
+  <velocity name="robot_A_rr_motor" joint="robot_A_rr_spin" kv="0.8" ctrlrange="-20 20" />
+  <general name="robot_A_fx" joint="robot_A_chassis" gear="1 0 0 0 0 0" ctrlrange="-100 100" />
+  <general name="robot_A_fy" joint="robot_A_chassis" gear="0 1 0 0 0 0" ctrlrange="-100 100" />
+  <general name="robot_A_yaw" joint="robot_A_chassis" gear="0 0 0 0 0 1" ctrlrange="-20 20" />
+</mujoco>

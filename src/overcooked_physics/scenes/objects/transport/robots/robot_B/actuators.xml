@@ -1,0 +1,5 @@
+<mujoco model="transport_robot_B_actuators">
+  <velocity name="B_vx" joint="B_x" kv="8" ctrlrange="-1.5 1.5" />
+  <velocity name="B_vy" joint="B_y" kv="8" ctrlrange="-1.5 1.5" />
+  <velocity name="B_w" joint="B_yaw" kv="5" ctrlrange="-3 3" />
+</mujoco>

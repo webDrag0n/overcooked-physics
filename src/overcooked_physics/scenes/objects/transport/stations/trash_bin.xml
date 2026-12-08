@@ -1,0 +1,9 @@
+<mujoco model="transport_trash_bin">
+  <body name="trash_bin" pos="-2 1.5 0">
+    <geom type="box" size="0.32 0.32 0.035" pos="0 0 0.035" rgba="0.65 0.25 0.25 0.75" />
+    <geom type="box" size="0.32 0.025 0.08" pos="0 -0.295 0.11" rgba="0.65 0.25 0.25 0.9" />
+    <geom type="box" size="0.32 0.025 0.08" pos="0 0.295 0.11" rgba="0.65 0.25 0.25 0.9" />
+    <geom type="box" size="0.025 0.32 0.08" pos="-0.295 0 0.11" rgba="0.65 0.25 0.25 0.9" />
+    <geom type="box" size="0.025 0.32 0.08" pos="0.295 0 0.11" rgba="0.65 0.25 0.25 0.9" />
+  </body>
+</mujoco>

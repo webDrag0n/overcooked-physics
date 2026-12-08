@@ -1,0 +1,6 @@
+<mujoco model="transport_trash">
+  <body name="trash" pos="1.5 -1.5 0.12">
+    <joint name="trash_free" type="free" />
+    <geom name="trash_geom" type="box" size="0.08 0.08 0.08" rgba="0.7 0.1 0.1 1" mass="0.5" friction="0.6 0.005 0.0001" />
+  </body>
+</mujoco>
