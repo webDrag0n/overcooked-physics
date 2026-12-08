@@ -72,6 +72,10 @@ def station(name, xy, rgba, label, side, kind):
         for x in (-0.22, 0.22):
             body.append(geom(f"pot_handle_{x}", "box", f"{x} 0 0.39", "0.05 0.035 0.025", "0.12 0.13 0.15 1",
                              {"contype": "0", "conaffinity": "0"}))
+        body.append(geom("cook_progress_track", "box", "0 -0.27 0.46", "0.20 0.025 0.008", "0.10 0.12 0.15 1",
+                         {"contype": "0", "conaffinity": "0"}))
+        body.append(geom("cook_progress_fill", "box", "-0.20 -0.27 0.47", "0.001 0.018 0.009", "0.95 0.55 0.10 1",
+                         {"contype": "0", "conaffinity": "0"}))
     if kind == "serve":
         body.append(geom("serving_plate", "cylinder", "0 0 0.315", "0.17 0.015", "0.94 0.94 0.90 1",
                          {"contype": "0", "conaffinity": "0"}))

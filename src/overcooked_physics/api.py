@@ -52,6 +52,8 @@ class OvercookedPhysicsEnv:
             "navigation_clearance": 0.28 if scene_preset == "overcooked" else 0.32,
             "pickup_range": 0.95 if scene_preset == "overcooked" else 0.85,
             "trash_tolerance": 0.95 if scene_preset == "overcooked" else 0.75,
+            "cooking_enabled": scene_preset == "overcooked",
+            "cook_duration": 1200,
         }
         scoring = {
             "serve": 100.0,

@@ -34,23 +34,36 @@ class KitchenPolicy:
                 if state.at_serve:
                     return Action.place("serve")
                 return Action.goto("serve")
-            if all(name in state.held_items for name in ("payload", "lettuce", "bread")):
+            if getattr(state, "pot_burger", False):
+                if state.at_assembly:
+                    return Action.pick("burger")
+                return Action.goto("assembly")
+            if getattr(state, "cooking", False):
+                return Action.wait()
+            pot_contents = set(getattr(state, "pot_contents", ()))
+            ingredients = ("payload", "lettuce", "bread")
+            if all(name in state.held_items for name in ingredients):
                 if state.at_assembly:
                     return Action.place("assembly")
                 return Action.goto("assembly")
-            if "lettuce" not in state.held_items:
+            if any(name in state.held_items for name in ingredients):
+                if state.at_assembly:
+                    return Action.place("assembly")
+                return Action.goto("assembly")
+            if "lettuce" not in state.held_items and "lettuce" not in pot_contents:
                 if state.at_lettuce:
                     return Action.pick("lettuce")
                 return Action.goto("lettuce")
-            if "bread" not in state.held_items:
+            if "bread" not in state.held_items and "bread" not in pot_contents:
                 if state.at_bread:
                     return Action.pick("bread")
                 return Action.goto("bread")
-            if state.at_handover:
-                if self.allow_handoff and state.partner_at_handover and state.payload_holder == "A":
-                    return Action.handoff()
-                return Action.wait()
-            return Action.goto("handover")
+            if "payload" not in pot_contents:
+                if state.at_handover:
+                    if self.allow_handoff and state.partner_at_handover and state.payload_holder == "A":
+                        return Action.handoff()
+                    return Action.wait()
+                return Action.goto("handover")
         return None
 
 

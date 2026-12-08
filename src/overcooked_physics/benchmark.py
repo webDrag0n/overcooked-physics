@@ -24,6 +24,11 @@ from overcooked_physics.recording import (
 from overcooked_physics.scene_assets import copy_scene_bundle, scene_metadata
 
 BENCHMARK_NAME = "Overcooked-Physics BeefBurger-v1"
+COOKING_BENCHMARK_NAME = "Overcooked-Physics Cooking-v1"
+
+
+def _benchmark_name(env):
+    return COOKING_BENCHMARK_NAME if env.config.get("cooking_enabled", False) else BENCHMARK_NAME
 
 
 def _utc_now():
@@ -157,7 +162,7 @@ def run_episode(
         initial_score = env.connector.episode_score()
         if record:
             recorder = TrajectoryRecorder(trajectory_path, {
-                "benchmark": BENCHMARK_NAME,
+                "benchmark": _benchmark_name(env),
                 "episode_id": f"seed_{seed}",
                 "seed": seed,
                 "policy": policy_name,
@@ -228,7 +233,7 @@ def run_episode(
         reward_sum = math.fsum(rewards)
         result = {
             "schema_version": SCHEMA_VERSION,
-            "benchmark": BENCHMARK_NAME,
+            "benchmark": _benchmark_name(env),
             "episode_id": f"seed_{seed}",
             "seed": seed,
             "policy": policy_name,
@@ -325,7 +330,7 @@ def run_benchmark(
         }), flush=True)
     summary = {
         "schema_version": SCHEMA_VERSION,
-        "benchmark": BENCHMARK_NAME,
+        "benchmark": episodes[0]["benchmark"],
         "created_at": _utc_now(),
         "seeds": seeds,
         "base_config": dict(config or {}),

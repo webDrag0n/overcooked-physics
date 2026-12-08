@@ -47,16 +47,30 @@ def main():
         c = env.connector
         if c.holders["payload"] == "A" and not any(x["name"] == "02_beef" for x in captures):
             capture("02_beef", "A picks up beef")
-        if all(c.holders[name] == "B" for name in ("lettuce", "bread")) and not any(x["name"] == "03_ingredients" for x in captures):
-            capture("03_ingredients", "B collects lettuce and bread")
-        if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
-            capture("04_handoff", "A hands beef to B")
-        if c.assembled and not any(x["name"] == "05_assembled" for x in captures):
-            capture("05_assembled", "B assembles the burger")
-        if c.served and not any(x["name"] == "06_served" for x in captures):
-            capture("06_served", "B serves the burger")
-        if c.is_success() and not any(x["name"] == "07_complete" for x in captures):
-            capture("07_complete", "Burger served and trash cleared")
+        if c.cfg.get("cooking_enabled", False):
+            if len(c.pot_contents) >= 2 and not any(x["name"] == "03_ingredients" for x in captures):
+                capture("03_ingredients", "Ingredients go into the pot")
+            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
+                capture("04_handoff", "A hands beef to B")
+            if c.cooking and c.cook_steps >= c.cook_duration * 0.45 and not any(x["name"] == "05_cooking" for x in captures):
+                capture("05_cooking", "Pot cooks the ingredients")
+            if c.pot_burger and not any(x["name"] == "06_cooked" for x in captures):
+                capture("06_cooked", "Cooked burger is ready")
+            if c.served and not any(x["name"] == "07_served" for x in captures):
+                capture("07_served", "B serves the burger")
+            if c.is_success() and not any(x["name"] == "08_complete" for x in captures):
+                capture("08_complete", "Burger served and trash cleared")
+        else:
+            if all(c.holders[name] == "B" for name in ("lettuce", "bread")) and not any(x["name"] == "03_ingredients" for x in captures):
+                capture("03_ingredients", "B collects lettuce and bread")
+            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
+                capture("04_handoff", "A hands beef to B")
+            if c.assembled and not any(x["name"] == "05_assembled" for x in captures):
+                capture("05_assembled", "B assembles the burger")
+            if c.served and not any(x["name"] == "06_served" for x in captures):
+                capture("06_served", "B serves the burger")
+            if c.is_success() and not any(x["name"] == "07_complete" for x in captures):
+                capture("07_complete", "Burger served and trash cleared")
         if done:
             break
 

@@ -1,6 +1,6 @@
 # Overcooked-Physics
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![MuJoCo 3.x](https://img.shields.io/badge/MuJoCo-3.1%2B-orange.svg)](https://mujoco.org/)
 [![Scene modules](https://img.shields.io/badge/MJCF-57%20modular%20assets-purple.svg)](#composable-scene-library)
@@ -20,30 +20,31 @@ Overcooked-Physics is a standalone framework, not a wrapper around the official 
 ## Features
 
 - **Enclosed Overcooked-style kitchen:** perimeter walls and counters, a central handoff island, cooking pot, serving window, station labels, robot IDs, and a color guide.
+- **Real pot cooking:** place ingredients individually, let the pot cook automatically with a visible progress bar, and pick up the finished burger.
 - **Composable MJCF assets:** 57 independent environment, station, item, and robot XML modules across three scene layouts, plus 11 label textures.
 - **Two mecanum robots:** free rigid-body chassis, four driven wheel axles, eight passive rollers per wheel, and force/torque-level control.
-- **Collaborative cooking:** ingredient collection, robot-to-robot handoff, burger assembly, delivery, and trash cleanup.
-- **Complete records:** streaming JSONL.GZ transitions with observations, high-level and grounded actions, rewards, orders, and `qpos/qvel/ctrl`.
+- **Collaborative cooking:** ingredient collection, robot-to-robot handoff, pot assembly, cooking, delivery, and trash cleanup.
+- **Complete records:** streaming JSONL.GZ transitions with observations, high-level and grounded actions, rewards, orders, pot contents, cooking progress, and `qpos/qvel/ctrl`.
 - **Reproducible evaluation:** seeds, scoring weights, scene bundles, source hashes, multi-seed metrics, and CSV export.
 - **Deterministic replay:** validate every recorded physics transition and regenerate rendered demonstrations.
-- **Portable assets:** all MJCF modules are included in the wheel and copied into each recorded episode.
+- **Portable assets:** all MJCF modules and label textures are included in the wheel and copied into each recorded episode.
 
 ## Demonstration
 
-The scripted baseline collects ingredients, hands beef from robot A to robot B, assembles and serves a burger, and clears the trash.
+The scripted baseline collects ingredients, hands beef from robot A to robot B, places ingredients into the pot individually, waits for the burger to cook, picks up the finished product, serves it, and clears the trash.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Animated two-robot cooperative cooking episode" width="800">
+  <img src="docs/images/demo.gif" alt="Animated two-robot cooperative cooking episode with a real cooking pot" width="800">
 </p>
 <p align="center">
   <a href="docs/images/demo.gif">Open the full-resolution GIF</a>
 </p>
 
 <details>
-<summary><strong>View the seven task stages</strong></summary>
+<summary><strong>View the eight task stages</strong></summary>
 <br>
 <p align="center">
-  <img src="docs/images/task_stages.png" alt="Seven stages of a successful cooperative cooking episode" width="800">
+  <img src="docs/images/task_stages.png" alt="Eight stages of ingredient placement, cooking, and delivery" width="800">
 </p>
 </details>
 
@@ -252,6 +253,27 @@ A successful episode requires **both** burger delivery and trash disposal. The d
 
 Capped failures are still complete recordings and are retained for analysis.
 
+### Real pot cooking
+
+The default `overcooked` preset uses `Overcooked-Physics Cooking-v1` and replaces instantaneous assembly with a stateful pot:
+
+1. Pick up `payload`, `lettuce`, and `bread` as before.
+2. Use `Action.place("assembly")` to deposit each ingredient directly into the pot. Ingredients can be delivered one at a time; `pot_contents` records what has been deposited.
+3. Once all three ingredients are present, the pot starts automatically. There is no separate cook button.
+4. During `cook_duration` physics steps, `cooking=true` and `cook_progress` advances from 0 to 1. The default is 1,200 steps, or 2.4 simulated seconds.
+5. When cooking completes, `assembled=true` and `pot_burger=true`, and the finished burger appears in the pot. Raw ingredients are hidden and the progress bar turns green.
+6. Use `Action.pick("burger")` to take the cooked product out of the pot, then `Action.place("serve")` to deliver it.
+
+The pot does not create a burger merely because all ingredients are held by B. `burger_holder` is set only when the cooked product is picked up. Cooking state, pot contents, progress, and product readiness are stored in every transition and in the order snapshot.
+
+Set `cooking_enabled: false` or use `config/classic_kitchen.yaml` to retain the original instantaneous assembly behavior. Handoff remains available for cooperation, and the no-handoff negative control cannot complete the pot because beef never reaches it.
+
+<p align="center">
+  <img src="docs/images/cooking_pot.png" alt="Cooking progress and the finished burger in the pot" width="640">
+</p>
+
+Cooking is a deterministic state-machine transformation with object attachment, not a thermodynamic or chemical simulation.
+
 ### Scoring
 
 The original team score is preserved and configurable in [`config/kitchen.yaml`](config/kitchen.yaml):
@@ -374,12 +396,15 @@ The following results used Python 3.11, MuJoCo 3.1.6, and the default scoring we
 
 | Configuration | Seeds | Success rate | Score | Physics steps |
 | --- | --- | ---: | ---: | ---: |
+| Real pot cooking (v0.5) | 0 | 100% | 95.403 | 18,199 |
 | Full policy, enclosed Overcooked kitchen (v0.4) | 0 | 100% | 107.268 | 14,244 |
 | Full policy, classic modular kitchen | 0 | 100% | 85.311 | 21,563 |
 | Recomposed beef station and item | 0 | 100% | 88.356 | 20,548 |
 | Full policy, randomized | 0, 1, 2 | 100% | 85.657 ± 0.318 | 21,447.7 mean |
 | No handoff, capped | 0 | 0% | -60.000 | 20,000 |
 | Direct navigation, capped | 0 | 0% | -60.000 | 20,000 |
+
+The v0.5 real-pot episode completed ingredient placement, automatic cooking, cooked-product pickup, serving, and trash disposal with zero action failures. Cooking started at step 12,244, the burger became ready at step 13,443, and it was picked up at step 13,444. All 18,199 transitions replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score. The report is in `results/cooking_kitchen/replay/validation.json`.
 
 The v0.4 enclosed kitchen completed all eight milestones with zero action failures. Its 14,244 transitions were fully replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score. The validation report is in `results/enclosed_kitchen/replay/validation.json`.
 
@@ -418,7 +443,7 @@ overcooked_physics/
 
 ## Scope and limitations
 
-Chassis, wheel axles, contacts, and actuation are simulated by MuJoCo. The chassis controller also includes force/torque assistance and attitude feedback; this is not a wheel-torque-only vehicle model. Pick, handoff, assembly, delivery, and disposal are discrete, range-checked high-level operations with object attachment, not contact-rich robotic-arm manipulation.
+Chassis, wheel axles, contacts, and actuation are simulated by MuJoCo. The chassis controller also includes force/torque assistance and attitude feedback; this is not a wheel-torque-only vehicle model. Pick, handoff, ingredient placement, delivery, and disposal are discrete, range-checked high-level operations with object attachment, not contact-rich robotic-arm manipulation. Pot cooking is a timed state-machine transformation, not a thermodynamic or chemical simulation.
 
 The current recipe uses fixed role assignments and an A* grid that models station obstacles, not general multi-robot motion planning or learned cooperation. The framework is at an alpha development stage and currently focuses on the BeefBurger and transport tasks.
 

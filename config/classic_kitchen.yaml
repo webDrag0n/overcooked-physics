@@ -16,6 +16,7 @@ handover_offset: 0.28
 auto_surface_height: false
 frame_every: 100
 navigation: astar
+cooking_enabled: false
 scoring:
   serve: 100.0
   trash_disposal: 50.0
