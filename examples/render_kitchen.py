@@ -47,7 +47,24 @@ def main():
         c = env.connector
         if c.holders["payload"] == "A" and not any(x["name"] == "02_beef" for x in captures):
             capture("02_beef", "A picks up beef")
-        if c.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
+        if c.cfg.get("plate_required", False):
+            if {"lettuce", "bread"}.issubset(c.assembly_contents) and not any(x["name"] == "03_ingredients" for x in captures):
+                capture("03_ingredients", "Lettuce and bread on counter, not in pot")
+            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
+                capture("04_handoff", "A hands beef to B")
+            if c.cooking and c.cook_steps >= c.cook_duration * 0.45 and not any(x["name"] == "05_cooking" for x in captures):
+                capture("05_cooking", "Pot cooks only the beef patty")
+            if c.pot_patty and not any(x["name"] == "06_cooked" for x in captures):
+                capture("06_cooked", "Beef patty is cooked")
+            if c.holders["plate"] == "B" and not c.assembled and not any(x["name"] == "07_plate" for x in captures):
+                capture("07_plate", "B picks up a plate")
+            if c.assembled and c.holders["burger"] == "B" and not any(x["name"] == "08_assembled" for x in captures):
+                capture("08_assembled", "Cooked patty + lettuce + bread on plate")
+            if c.served and not any(x["name"] == "09_served" for x in captures):
+                capture("09_served", "Burger is served on a plate")
+            if c.is_success() and not any(x["name"] == "10_complete" for x in captures):
+                capture("10_complete", "Burger served and trash cleared")
+        elif c.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
             if all(c.holders[name] == "B" for name in ("lettuce", "bread")) and not any(x["name"] == "03_ingredients" for x in captures):
                 capture("03_ingredients", "Lettuce and bread stay out of pot")
             if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):

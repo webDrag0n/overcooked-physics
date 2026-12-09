@@ -39,7 +39,7 @@ class Transport3DEnv:
         self.joint_addresses = {
             name: self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, name)]
             for name in ("A_x", "A_y", "A_yaw", "B_x", "B_y", "B_yaw",
-                         "payload_free", "lettuce_free", "bread_free", "trash_free", "burger_free")
+                         "payload_free", "lettuce_free", "bread_free", "plate_free", "trash_free", "burger_free")
             if mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, name) >= 0
         }
         self.reset()

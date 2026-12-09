@@ -24,6 +24,8 @@
     <material name="oc_label_trash" texture="oc_trash_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
     <texture name="oc_handover_texture" type="2d" file="assets/labels/handover.png" />
     <material name="oc_label_handover" texture="oc_handover_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
+    <texture name="oc_plate_texture" type="2d" file="assets/labels/plate.png" />
+    <material name="oc_label_plate" texture="oc_plate_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
     <texture name="oc_robot_A_texture" type="2d" file="assets/labels/robot_A.png" />
     <material name="oc_robot_A" texture="oc_robot_A_texture" texuniform="false" texrepeat="1 1" emission="0.3" />
     <texture name="oc_robot_B_texture" type="2d" file="assets/labels/robot_B.png" />
@@ -40,12 +42,14 @@
     <include file="objects/overcooked/stations/bread_station.xml" />
     <include file="objects/overcooked/stations/assembly_station.xml" />
     <include file="objects/overcooked/stations/serve_station.xml" />
+    <include file="objects/overcooked/stations/plate_station.xml" />
     <include file="objects/overcooked/stations/trash_bin.xml" />
     <include file="objects/overcooked/stations/trash_source.xml" />
     <include file="objects/overcooked/stations/handover_station.xml" />
     <include file="objects/overcooked/items/beef.xml" />
     <include file="objects/overcooked/items/lettuce.xml" />
     <include file="objects/overcooked/items/bread.xml" />
+    <include file="objects/overcooked/items/plate.xml" />
     <include file="objects/overcooked/items/trash.xml" />
     <include file="objects/overcooked/items/burger.xml" />
     <include file="objects/overcooked/robots/robot_A/body.xml" />

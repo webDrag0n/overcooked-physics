@@ -43,7 +43,11 @@ class Transport3DConnector(EnvConnector):
     def reset(self):
         self._env.reset()
         self._t = 0
-        self.holders = {"payload": None, "trash": None}
+        if not hasattr(self, "holders"):
+            self.holders = {"payload": None, "trash": None}
+        else:
+            for object_name in self.holders:
+                self.holders[object_name] = None
         self.placed = {"payload": False, "trash": False}
         self.active_target = [None, None]
         self.route_stage = [0, 0]

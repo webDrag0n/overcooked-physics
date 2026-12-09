@@ -18,7 +18,7 @@ class KitchenPolicy:
 
     def action(self, agent_idx, state):
         if agent_idx == 0:
-            if not state.burger_assembled:
+            if not state.burger_assembled and not set(getattr(state, "pot_contents", ())):
                 if state.payload_holder is None:
                     if state.at_beef:
                         return Action.pick("payload")
@@ -35,6 +35,23 @@ class KitchenPolicy:
                     return Action.place("serve")
                 return Action.goto("serve")
             if getattr(state, "pot_patty", False):
+                assembly_contents = set(getattr(state, "assembly_contents", ()))
+                if not {"lettuce", "bread"}.issubset(assembly_contents):
+                    if any(name in state.held_items for name in ("lettuce", "bread")):
+                        if state.at_assembly:
+                            return Action.place("assembly")
+                        return Action.goto("assembly")
+                    if "lettuce" not in assembly_contents:
+                        if state.at_lettuce:
+                            return Action.pick("lettuce")
+                        return Action.goto("lettuce")
+                    if state.at_bread:
+                        return Action.pick("bread")
+                    return Action.goto("bread")
+                if "plate" not in state.held_items:
+                    if state.at_plate:
+                        return Action.pick("plate")
+                    return Action.goto("plate")
                 if state.at_assembly:
                     return Action.pick("burger")
                 return Action.goto("assembly")
@@ -45,21 +62,22 @@ class KitchenPolicy:
             if getattr(state, "cooking", False):
                 return Action.wait()
             pot_contents = set(getattr(state, "pot_contents", ()))
+            assembly_contents = set(getattr(state, "assembly_contents", ()))
             ingredients = ("payload", "lettuce", "bread")
             beef_only = hasattr(state, "pot_patty")
-            if all(name in state.held_items for name in ingredients):
+            if not beef_only and all(name in state.held_items for name in ingredients):
                 if state.at_assembly:
                     return Action.place("assembly")
                 return Action.goto("assembly")
-            if "payload" in state.held_items or (not beef_only and any(name in state.held_items for name in ingredients)):
+            if "payload" in state.held_items or any(name in state.held_items for name in ("lettuce", "bread")):
                 if state.at_assembly:
                     return Action.place("assembly")
                 return Action.goto("assembly")
-            if "lettuce" not in state.held_items and "lettuce" not in pot_contents:
+            if "lettuce" not in state.held_items and "lettuce" not in assembly_contents:
                 if state.at_lettuce:
                     return Action.pick("lettuce")
                 return Action.goto("lettuce")
-            if "bread" not in state.held_items and "bread" not in pot_contents:
+            if "bread" not in state.held_items and "bread" not in assembly_contents:
                 if state.at_bread:
                     return Action.pick("bread")
                 return Action.goto("bread")

@@ -16,6 +16,7 @@ COLORS = {
     "SCRAPS": "#65727d",
     "TRASH": "#65727d",
     "HANDOFF": "#e7c83d",
+    "PLATE": "#e8edf0",
 }
 
 
@@ -60,7 +61,7 @@ def legend():
     centered_text(draw, (0, 8, 1200, 56), "KITCHEN COLOR GUIDE", font(40))
     rows = (
         ("A", "B", "BEEF", "LETTUCE", "BREAD"),
-        ("COOK", "SERVE", "SCRAPS", "HANDOFF"),
+        ("COOK", "SERVE", "SCRAPS", "HANDOFF", "PLATE"),
     )
     for row_index, entries in enumerate(rows):
         cell_width = 1200 / len(entries)
@@ -89,6 +90,7 @@ def main():
         "scraps": "SCRAPS",
         "trash": "TRASH",
         "handover": "HANDOFF",
+        "plate": "PLATE",
     }
     for filename, text in labels.items():
         station_label(text, COLORS[text]).save(OUTPUT / f"{filename}.png")

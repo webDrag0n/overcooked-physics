@@ -165,7 +165,7 @@ def build_root():
         "rgb1": "0.91 0.89 0.82", "rgb2": "0.72 0.78 0.77", "width": "256", "height": "256",
     })
     ET.SubElement(asset, "material", {"name": "oc_floor", "texture": "oc_floor_texture", "texrepeat": "8 8"})
-    labels = ("beef", "lettuce", "bread", "cook", "serve", "scraps", "trash", "handover",
+    labels = ("beef", "lettuce", "bread", "cook", "serve", "scraps", "trash", "handover", "plate",
               "robot_A", "robot_B", "legend")
     for label in labels:
         ET.SubElement(asset, "texture", {
@@ -185,12 +185,14 @@ def build_root():
         "objects/overcooked/stations/bread_station.xml",
         "objects/overcooked/stations/assembly_station.xml",
         "objects/overcooked/stations/serve_station.xml",
+        "objects/overcooked/stations/plate_station.xml",
         "objects/overcooked/stations/trash_bin.xml",
         "objects/overcooked/stations/trash_source.xml",
         "objects/overcooked/stations/handover_station.xml",
         "objects/overcooked/items/beef.xml",
         "objects/overcooked/items/lettuce.xml",
         "objects/overcooked/items/bread.xml",
+        "objects/overcooked/items/plate.xml",
         "objects/overcooked/items/trash.xml",
         "objects/overcooked/items/burger.xml",
         "objects/overcooked/robots/robot_A/body.xml",
@@ -218,6 +220,7 @@ def main():
         ("bread_station", (2.2, 2.95), "0.78 0.57 0.24 1", "bread", "south", "ingredient"),
         ("assembly_station", (2.95, 1.0), "0.40 0.29 0.62 1", "cook", "west", "assembly"),
         ("serve_station", (-2.95, 1.0), "0.20 0.55 0.43 1", "serve", "east", "serve"),
+        ("plate_station", (-2.95, -0.35), "0.30 0.55 0.58 1", "plate", "east", "plate"),
         ("trash_bin", (2.95, -1.8), "0.30 0.33 0.36 1", "trash", "west", "trash_bin"),
         ("trash_source", (-2.95, -1.8), "0.38 0.40 0.42 1", "scraps", "east", "trash_source"),
     )
@@ -228,6 +231,7 @@ def main():
         ("beef", "payload", (-2.2, 2.95, 0.37), "box", "0.10 0.10 0.06", "0.75 0.16 0.13 1"),
         ("lettuce", "lettuce", (0.0, 2.95, 0.36), "ellipsoid", "0.11 0.11 0.05", "0.20 0.80 0.28 1"),
         ("bread", "bread", (2.2, 2.95, 0.37), "ellipsoid", "0.12 0.08 0.06", "0.90 0.64 0.23 1"),
+        ("plate", "plate", (-2.95, -0.35, 0.34), "cylinder", "0.17 0.018", "0.94 0.94 0.90 1"),
         ("trash", "trash", (-2.95, -1.8, 0.39), "box", "0.08 0.08 0.08", "0.24 0.26 0.28 1"),
         ("burger", "burger", (2.95, 1.0, 0.39), "box", "0.13 0.13 0.07", "0.75 0.35 0.08 0.04"),
     )

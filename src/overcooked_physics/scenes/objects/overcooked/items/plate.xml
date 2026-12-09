@@ -1,0 +1,6 @@
+<mujoco model="overcooked_plate">
+  <body name="plate" pos="-2.95 -0.35 0.34">
+    <joint name="plate_free" type="free" />
+    <geom name="plate_geom" type="cylinder" pos="0 0 0" size="0.17 0.018" rgba="0.94 0.94 0.90 1" mass="0.4" />
+  </body>
+</mujoco>
