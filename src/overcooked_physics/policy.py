@@ -34,6 +34,10 @@ class KitchenPolicy:
                 if state.at_serve:
                     return Action.place("serve")
                 return Action.goto("serve")
+            if getattr(state, "pot_patty", False):
+                if state.at_assembly:
+                    return Action.pick("burger")
+                return Action.goto("assembly")
             if getattr(state, "pot_burger", False):
                 if state.at_assembly:
                     return Action.pick("burger")
@@ -42,11 +46,12 @@ class KitchenPolicy:
                 return Action.wait()
             pot_contents = set(getattr(state, "pot_contents", ()))
             ingredients = ("payload", "lettuce", "bread")
+            beef_only = hasattr(state, "pot_patty")
             if all(name in state.held_items for name in ingredients):
                 if state.at_assembly:
                     return Action.place("assembly")
                 return Action.goto("assembly")
-            if any(name in state.held_items for name in ingredients):
+            if "payload" in state.held_items or (not beef_only and any(name in state.held_items for name in ingredients)):
                 if state.at_assembly:
                     return Action.place("assembly")
                 return Action.goto("assembly")

@@ -1,6 +1,7 @@
 env_name: overcooked3d
 scene_file: null
 scene_preset: overcooked
+recipe_mode: beef_burger
 drive_model: mecanum
 horizon: 40000
 speed: 0.5

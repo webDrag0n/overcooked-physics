@@ -25,10 +25,15 @@ from overcooked_physics.scene_assets import copy_scene_bundle, scene_metadata
 
 BENCHMARK_NAME = "Overcooked-Physics BeefBurger-v1"
 COOKING_BENCHMARK_NAME = "Overcooked-Physics Cooking-v1"
+COOKING_BENCHMARK_V2 = "Overcooked-Physics Cooking-v2"
 
 
 def _benchmark_name(env):
-    return COOKING_BENCHMARK_NAME if env.config.get("cooking_enabled", False) else BENCHMARK_NAME
+    if not env.config.get("cooking_enabled", False):
+        return BENCHMARK_NAME
+    if env.config.get("recipe_mode", "pot_recipe") == "beef_burger":
+        return COOKING_BENCHMARK_V2
+    return COOKING_BENCHMARK_NAME
 
 
 def _utc_now():

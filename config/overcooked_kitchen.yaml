@@ -20,6 +20,7 @@ navigation_clearance: 0.28
 pickup_range: 0.95
 trash_tolerance: 0.95
 cooking_enabled: true
+recipe_mode: beef_burger
 cook_duration: 1200
 scoring:
   serve: 100.0

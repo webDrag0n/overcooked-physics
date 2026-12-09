@@ -43,6 +43,8 @@ def replay_trajectory(trajectory_path, *, scene_file=None, tolerance=1e-9, max_s
         if header.get("record_type") != "episode_start" or header.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("Unsupported trajectory header or schema version")
         config = dict(header["config"])
+        config.setdefault("cooking_enabled", False)
+        config.setdefault("recipe_mode", "pot_recipe")
         packaged_scene = trajectory_path.parent / "scene.xml"
         if scene_file is not None:
             config["scene_file"] = scene_file

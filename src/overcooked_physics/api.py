@@ -54,6 +54,7 @@ class OvercookedPhysicsEnv:
             "trash_tolerance": 0.95 if scene_preset == "overcooked" else 0.75,
             "cooking_enabled": scene_preset == "overcooked",
             "cook_duration": 1200,
+            "recipe_mode": "beef_burger" if scene_preset == "overcooked" else "pot_recipe",
         }
         scoring = {
             "serve": 100.0,

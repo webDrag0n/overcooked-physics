@@ -19,6 +19,7 @@ class Overcooked3DConnector(Transport3DConnector):
         self.cook_steps = 0
         self.cook_duration = max(1, int(env_conf.get("cook_duration", 1200)))
         self.pot_burger = False
+        self.pot_patty = False
         super().__init__(env_conf, display)
 
     def reset(self):
@@ -46,6 +47,7 @@ class Overcooked3DConnector(Transport3DConnector):
         self.cook_steps = 0
         self.cook_duration = max(1, int(self.cfg.get("cook_duration", 1200)))
         self.pot_burger = False
+        self.pot_patty = False
         if not hasattr(self, "_ingredient_rgba"):
             self._ingredient_rgba = {
                 name: np.array(self._env.model.geom(f"{name}_geom").rgba, copy=True)
@@ -149,15 +151,35 @@ class Overcooked3DConnector(Transport3DConnector):
         if object_name == "burger":
             if not self.cfg.get("cooking_enabled", False):
                 return GroundResult(done=True, status="Failed, cannot pick burger")
-            if not self.pot_burger:
-                return GroundResult(done=True, status="Failed, burger is not cooked yet")
+            recipe_mode = self.cfg.get("recipe_mode", "pot_recipe")
+            ready = self.pot_patty if recipe_mode == "beef_burger" else self.pot_burger
+            if not ready:
+                return GroundResult(done=True, status="Failed, cooked patty is not ready" if recipe_mode == "beef_burger" else "Failed, burger is not cooked yet")
             if self._distance(agent_idx, self._env.object_position("burger")[:2]) > float(self.cfg.get("pickup_range", 0.85)):
                 return GroundResult(done=True, status="Failed, cooked burger out of pickup range")
-            self.pot_burger = False
+            if recipe_mode == "beef_burger":
+                label = self._label(agent_idx)
+                if self.holders["lettuce"] != label or self.holders["bread"] != label:
+                    return GroundResult(done=True, status="Failed, cooked patty requires lettuce and bread for assembly")
+                self.pot_patty = False
+                self.holders["lettuce"] = None
+                self.holders["bread"] = None
+                for name in ("lettuce", "bread"):
+                    rgba = np.array(self._ingredient_rgba[name], copy=True)
+                    rgba[3] = 0.04
+                    self._env.model.geom(f"{name}_geom").rgba = rgba
+                self.assembled = True
+            else:
+                self.pot_burger = False
+            self.pot_patty = False
             self.cook_steps = 0
             self.holders["burger"] = self._label(agent_idx)
             self._refresh_pot_visuals()
-            return GroundResult(done=True, status="Succeeded", env_action={"pick": "burger", "from": "pot"})
+            return GroundResult(done=True, status="Succeeded", env_action={
+                "pick": "burger",
+                "from": "pot",
+                "assembled_with": ["lettuce", "bread"] if recipe_mode == "beef_burger" else [],
+            })
         if self.holders[object_name] is not None:
             return GroundResult(done=True, status=f"Failed, {object_name} already held")
         if self._distance(agent_idx, self._env.object_position(object_name)[:2]) > float(self.cfg.get("pickup_range", 0.85)):
@@ -190,16 +212,19 @@ class Overcooked3DConnector(Transport3DConnector):
 
     def _place_in_pot(self, agent_idx):
         label = self._label(agent_idx)
+        recipe_mode = self.cfg.get("recipe_mode", "pot_recipe")
         object_name = next(
             (name for name in ("payload", "lettuce", "bread") if self.holders[name] == label),
             None,
         )
         if object_name is None:
             return GroundResult(done=True, status="Failed, not holding an ingredient for the pot")
+        if recipe_mode == "beef_burger" and object_name != "payload":
+            return GroundResult(done=True, status="Failed, pot only cooks beef; assemble lettuce and bread with the cooked patty")
         if self.cooking:
             return GroundResult(done=True, status="Failed, pot is already cooking")
-        if self.pot_burger:
-            return GroundResult(done=True, status="Failed, cooked burger is waiting in the pot")
+        if self.pot_burger or self.pot_patty:
+            return GroundResult(done=True, status="Failed, cooked patty is waiting in the pot")
         if object_name in self.pot_contents:
             return GroundResult(done=True, status=f"Failed, {object_name} is already in the pot")
         if self._distance(agent_idx, self._target_position(agent_idx, "assembly")) > 0.80:
@@ -207,7 +232,8 @@ class Overcooked3DConnector(Transport3DConnector):
         self.holders[object_name] = None
         self.pot_contents.add(object_name)
         self._env.set_object_pose(object_name, self._pot_content_position(object_name))
-        if len(self.pot_contents) == 3:
+        required_count = 1 if recipe_mode == "beef_burger" else 3
+        if len(self.pot_contents) == required_count:
             self.cooking = True
             self.cook_steps = 0
         self._refresh_pot_visuals()
@@ -220,14 +246,15 @@ class Overcooked3DConnector(Transport3DConnector):
     def _refresh_pot_visuals(self):
         if not self.cfg.get("cooking_enabled", False):
             return
-        progress = self.cook_steps / self.cook_duration if self.cooking or self.pot_burger else 0.0
+        ready = self.pot_burger or self.pot_patty
+        progress = self.cook_steps / self.cook_duration if self.cooking or ready else 0.0
         progress = min(1.0, max(0.0, progress))
         fill = self._env.model.geom("cook_progress_fill")
         fill.size[0] = max(0.001, 0.20 * progress)
         fill.pos[0] = -0.20 + 0.20 * progress
-        fill.rgba = np.array([0.20, 0.80, 0.30, 1.0]) if self.pot_burger else np.array([0.95, 0.55, 0.10, 1.0])
+        fill.rgba = np.array([0.20, 0.80, 0.30, 1.0]) if ready else np.array([0.95, 0.55, 0.10, 1.0])
         self._env.model.geom("stove_pot").rgba = (
-            np.array([0.20, 0.62, 0.30, 1.0]) if self.pot_burger else np.array([0.16, 0.18, 0.21, 1.0])
+            np.array([0.20, 0.62, 0.30, 1.0]) if ready else np.array([0.16, 0.18, 0.21, 1.0])
         )
 
     def _advance_cooking(self):
@@ -237,8 +264,11 @@ class Overcooked3DConnector(Transport3DConnector):
             self.cook_steps += 1
             if self.cook_steps >= self.cook_duration:
                 self.cooking = False
-                self.pot_burger = True
-                self.assembled = True
+                if self.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
+                    self.pot_patty = True
+                else:
+                    self.pot_burger = True
+                    self.assembled = True
                 for name in self.pot_contents:
                     rgba = np.array(self._ingredient_rgba[name], copy=True)
                     rgba[3] = 0.04
@@ -351,7 +381,10 @@ class Overcooked3DConnector(Transport3DConnector):
             state.cook_steps = self.cook_steps
             state.cook_duration = self.cook_duration
             state.cook_progress = min(1.0, self.cook_steps / self.cook_duration)
-            state.pot_burger = self.pot_burger
+            if self.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
+                state.pot_patty = self.pot_patty
+            else:
+                state.pot_burger = self.pot_burger
         state.signature = (
             tuple(np.round(self._env.robot_position(agent_idx), 2)),
             tuple(state.held_items),
@@ -362,14 +395,18 @@ class Overcooked3DConnector(Transport3DConnector):
         return state
 
     def _pot_snapshot(self):
-        return {
+        snapshot = {
             "contents": sorted(self.pot_contents),
             "cooking": self.cooking,
             "cook_steps": self.cook_steps,
             "cook_duration": self.cook_duration,
             "progress": min(1.0, self.cook_steps / self.cook_duration),
-            "burger_ready": self.pot_burger,
         }
+        if self.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
+            snapshot["patty_ready"] = self.pot_patty
+        else:
+            snapshot["burger_ready"] = self.pot_burger
+        return snapshot
 
     def orders_snapshot(self):
         order = {
@@ -403,7 +440,8 @@ class Overcooked3DConnector(Transport3DConnector):
     def observation_spec(self):
         fields = ["position", "held_items", "partner_held_items", "burger_assembled", "served"]
         if self.cfg.get("cooking_enabled", False):
-            fields.extend(["pot_contents", "cooking", "cook_progress", "pot_burger"])
+            ready_field = "pot_patty" if self.cfg.get("recipe_mode", "pot_recipe") == "beef_burger" else "pot_burger"
+            fields.extend(["pot_contents", "cooking", "cook_progress", ready_field])
         return {"type": "structured_json", "agents": 2, "fields": fields}
 
     def action_spec(self):
@@ -414,6 +452,13 @@ class Overcooked3DConnector(Transport3DConnector):
         return ["op_goto", "op_pick", "op_handoff", "op_place", "op_wait"]
 
     def env_legend(self):
+        recipe_mode = self.cfg.get("recipe_mode", "pot_recipe")
+        if recipe_mode == "beef_burger":
+            return (
+                "3D enclosed kitchen with a real cooking pot. Only payload goes into the pot and starts cooking automatically. "
+                "Lettuce and bread stay out of the pot. When the beef patty is cooked, the agent holding lettuce and bread "
+                "picks it up to assemble the final burger before serving. A supplies beef by handoff and clears trash."
+            )
         if self.cfg.get("cooking_enabled", False):
             return (
                 "3D enclosed kitchen with a real cooking pot. Place payload, lettuce, and bread into the pot individually. "

@@ -1,6 +1,6 @@
 # Overcooked-Physics
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![MuJoCo 3.x](https://img.shields.io/badge/MuJoCo-3.1%2B-orange.svg)](https://mujoco.org/)
 [![Scene modules](https://img.shields.io/badge/MJCF-57%20modular%20assets-purple.svg)](#composable-scene-library)
@@ -20,7 +20,7 @@ Overcooked-Physics is a standalone framework, not a wrapper around the official 
 ## Features
 
 - **Enclosed Overcooked-style kitchen:** perimeter walls and counters, a central handoff island, cooking pot, serving window, station labels, robot IDs, and a color guide.
-- **Real pot cooking:** place ingredients individually, let the pot cook automatically with a visible progress bar, and pick up the finished burger.
+- **Real pot cooking:** cook only the beef patty, then combine it with lettuce and bread to make the final burger.
 - **Composable MJCF assets:** 57 independent environment, station, item, and robot XML modules across three scene layouts, plus 11 label textures.
 - **Two mecanum robots:** free rigid-body chassis, four driven wheel axles, eight passive rollers per wheel, and force/torque-level control.
 - **Collaborative cooking:** ingredient collection, robot-to-robot handoff, pot assembly, cooking, delivery, and trash cleanup.
@@ -31,20 +31,20 @@ Overcooked-Physics is a standalone framework, not a wrapper around the official 
 
 ## Demonstration
 
-The scripted baseline collects ingredients, hands beef from robot A to robot B, places ingredients into the pot individually, waits for the burger to cook, picks up the finished product, serves it, and clears the trash.
+The scripted baseline keeps lettuce and bread out of the pot, cooks only the beef patty, combines the cooked patty with lettuce and bread, serves the assembled burger, and clears the trash.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Animated two-robot cooperative cooking episode with a real cooking pot" width="800">
+  <img src="docs/images/demo.gif" alt="Beef-only cooking and assembly with lettuce and bread" width="800">
 </p>
 <p align="center">
   <a href="docs/images/demo.gif">Open the full-resolution GIF</a>
 </p>
 
 <details>
-<summary><strong>View the eight task stages</strong></summary>
+<summary><strong>View the nine task stages</strong></summary>
 <br>
 <p align="center">
-  <img src="docs/images/task_stages.png" alt="Eight stages of ingredient placement, cooking, and delivery" width="800">
+  <img src="docs/images/task_stages.png" alt="Nine stages of beef-only cooking and final burger assembly" width="800">
 </p>
 </details>
 
@@ -255,21 +255,22 @@ Capped failures are still complete recordings and are retained for analysis.
 
 ### Real pot cooking
 
-The default `overcooked` preset uses `Overcooked-Physics Cooking-v1` and replaces instantaneous assembly with a stateful pot:
+The default `overcooked` preset uses `Overcooked-Physics Cooking-v2`: **only beef goes into the pot; lettuce and bread are combined with the cooked patty afterward.**
 
-1. Pick up `payload`, `lettuce`, and `bread` as before.
-2. Use `Action.place("assembly")` to deposit each ingredient directly into the pot. Ingredients can be delivered one at a time; `pot_contents` records what has been deposited.
-3. Once all three ingredients are present, the pot starts automatically. There is no separate cook button.
+1. Robot B picks up `lettuce` and `bread` and keeps them out of the pot.
+2. Robot A supplies `payload` by handoff. Use `Action.place("assembly")` to put **only the beef** into the pot. Trying to deposit lettuce or bread is rejected with an explicit error.
+3. When `payload` is the only item in `pot_contents`, the pot starts automatically. There is no separate cook button.
 4. During `cook_duration` physics steps, `cooking=true` and `cook_progress` advances from 0 to 1. The default is 1,200 steps, or 2.4 simulated seconds.
-5. When cooking completes, `assembled=true` and `pot_burger=true`, and the finished burger appears in the pot. Raw ingredients are hidden and the progress bar turns green.
-6. Use `Action.pick("burger")` to take the cooked product out of the pot, then `Action.place("serve")` to deliver it.
+5. When the beef patty is cooked, `pot_patty=true` but `assembled` is still false. The pot now holds a cooked patty, not a finished burger.
+6. While holding lettuce and bread, use `Action.pick("burger")` to take the cooked patty and assemble the final burger. Only then does `assembled=true` and `burger_holder=B`.
+7. Use `Action.place("serve")` to deliver the assembled burger.
 
-The pot does not create a burger merely because all ingredients are held by B. `burger_holder` is set only when the cooked product is picked up. Cooking state, pot contents, progress, and product readiness are stored in every transition and in the order snapshot.
+The demonstration explicitly shows that lettuce and bread never enter the pot. `pot_contents` contains only `payload`; cooking progress and `pot_patty` are recorded in every transition and in the order snapshot.
 
-Set `cooking_enabled: false` or use `config/classic_kitchen.yaml` to retain the original instantaneous assembly behavior. Handoff remains available for cooperation, and the no-handoff negative control cannot complete the pot because beef never reaches it.
+Use `recipe_mode: pot_recipe` for the previous three-ingredient pot behavior or `cooking_enabled: false` for instantaneous assembly. Legacy trajectories remain replayable. Handoff remains available for cooperation, and the no-handoff negative control cannot cook the beef.
 
 <p align="center">
-  <img src="docs/images/cooking_pot.png" alt="Cooking progress and the finished burger in the pot" width="640">
+  <img src="docs/images/cooking_pot.png" alt="Beef-only cooking, cooked patty, and final assembly with lettuce and bread" width="800">
 </p>
 
 Cooking is a deterministic state-machine transformation with object attachment, not a thermodynamic or chemical simulation.
@@ -396,6 +397,7 @@ The following results used Python 3.11, MuJoCo 3.1.6, and the default scoring we
 
 | Configuration | Seeds | Success rate | Score | Physics steps |
 | --- | --- | ---: | ---: | ---: |
+| Beef-only cooking + assembly (v0.6) | 0 | 100% | 103.821 | 15,393 |
 | Real pot cooking (v0.5) | 0 | 100% | 95.403 | 18,199 |
 | Full policy, enclosed Overcooked kitchen (v0.4) | 0 | 100% | 107.268 | 14,244 |
 | Full policy, classic modular kitchen | 0 | 100% | 85.311 | 21,563 |
@@ -403,6 +405,8 @@ The following results used Python 3.11, MuJoCo 3.1.6, and the default scoring we
 | Full policy, randomized | 0, 1, 2 | 100% | 85.657 ± 0.318 | 21,447.7 mean |
 | No handoff, capped | 0 | 0% | -60.000 | 20,000 |
 | Direct navigation, capped | 0 | 0% | -60.000 | 20,000 |
+
+The v0.6 beef-only episode kept lettuce and bread out of the pot throughout. Cooking began at step 9,318, the patty became ready at step 10,517, and it was combined with lettuce and bread at step 10,518. The assembled burger was served and trash was cleared with zero action failures. All 15,393 transitions replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score. The report is in `results/beef_burger/replay/validation.json`.
 
 The v0.5 real-pot episode completed ingredient placement, automatic cooking, cooked-product pickup, serving, and trash disposal with zero action failures. Cooking started at step 12,244, the burger became ready at step 13,443, and it was picked up at step 13,444. All 18,199 transitions replayed with zero maximum error in `qpos`, `qvel`, `ctrl`, reward, and cumulative score. The report is in `results/cooking_kitchen/replay/validation.json`.
 

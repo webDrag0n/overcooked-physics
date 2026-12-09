@@ -47,7 +47,22 @@ def main():
         c = env.connector
         if c.holders["payload"] == "A" and not any(x["name"] == "02_beef" for x in captures):
             capture("02_beef", "A picks up beef")
-        if c.cfg.get("cooking_enabled", False):
+        if c.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
+            if all(c.holders[name] == "B" for name in ("lettuce", "bread")) and not any(x["name"] == "03_ingredients" for x in captures):
+                capture("03_ingredients", "Lettuce and bread stay out of pot")
+            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
+                capture("04_handoff", "A hands beef to B")
+            if c.cooking and c.cook_steps >= c.cook_duration * 0.45 and not any(x["name"] == "05_cooking" for x in captures):
+                capture("05_cooking", "Pot cooks only the beef patty")
+            if c.pot_patty and not any(x["name"] == "06_cooked" for x in captures):
+                capture("06_cooked", "Beef patty is cooked")
+            if c.assembled and c.holders["burger"] == "B" and not any(x["name"] == "07_assembled" for x in captures):
+                capture("07_assembled", "Cooked patty + lettuce + bread")
+            if c.served and not any(x["name"] == "08_served" for x in captures):
+                capture("08_served", "Burger is assembled and served")
+            if c.is_success() and not any(x["name"] == "09_complete" for x in captures):
+                capture("09_complete", "Burger served and trash cleared")
+        elif c.cfg.get("cooking_enabled", False):
             if len(c.pot_contents) >= 2 and not any(x["name"] == "03_ingredients" for x in captures):
                 capture("03_ingredients", "Ingredients go into the pot")
             if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
@@ -80,7 +95,7 @@ def main():
               "orders": env.orders_snapshot(), "captures": captures}
     result_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
 
-    sheet = Image.new("RGB", (800, 1360), "white")
+    sheet = Image.new("RGB", (800, ((len(captures) + 1) // 2) * 340), "white")
     draw = ImageDraw.Draw(sheet)
     for index, capture_info in enumerate(captures):
         x = (index % 2) * 400
