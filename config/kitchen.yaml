@@ -1,19 +1,10 @@
-env_name: overcooked3d
-scene_file: null
-scene_preset: overcooked
-recipe_mode: beef_burger
-plate_required: true
-drive_model: mecanum
-horizon: 40000
-speed: 0.5
-deadline: 30000
-seed: 0
-randomize: false
-render: true
-frame_every: 100
-navigation: astar
-scoring:
-  serve: 100.0
-  trash_disposal: 50.0
-  step_cost: 0.003
-  late_failure: 50.0
+layout_name: cramped_room
+horizon: 400
+mdp_params: {}
+render: false
+render_width: 960
+render_height: 720
+frame_every: 30
+speed: 1.2
+min_physics_steps_per_action: 30
+max_physics_steps_per_action: 900

@@ -1,0 +1,90 @@
+<mujoco model="official_cramped_room">
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="Euler" />
+  <visual>
+    <global offwidth="960" offheight="720" />
+    <headlight ambient="0.55 0.55 0.55" diffuse="0.75 0.75 0.75" />
+  </visual>
+  <include file="objects/official/environment/assets.xml" />
+  <worldbody>
+    <light directional="true" pos="0 0 5" dir="0 0 -1" diffuse="0.65 0.65 0.65" />
+    <geom type="plane" pos="0 0 0" size="2.6 2.6 0.1" rgba="0.9 0.88 0.84 1" material="official_floor" name="floor" />
+    <geom type="plane" pos="0 0 -0.03" size="30 30 0.1" rgba="0.12 0.18 0.22 1" />
+    <geom type="box" pos="0 1.6500000000000001 0.55" size="2.12 0.05 0.55" rgba="0.20 0.42 0.47 1" />
+    <geom type="box" pos="0 -1.6500000000000001 0.55" size="2.12 0.05 0.55" rgba="0.20 0.42 0.47 1" />
+    <geom type="box" pos="2.05 0 0.55" size="0.05 1.7200000000000002 0.55" rgba="0.20 0.42 0.47 1" />
+    <geom type="box" pos="-2.05 0 0.55" size="0.05 1.7200000000000002 0.55" rgba="0.20 0.42 0.47 1" />
+    <body name="tile_0_0" pos="-1.6 1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_1_0" pos="-0.8 1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="pot_2_0" pos="0.0 1.2000000000000002 0">
+      <include file="objects/official/stations/pot.xml" />
+    </body>
+    <body name="tile_3_0" pos="0.8 1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_4_0" pos="1.6 1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_0_1" pos="-1.6 0.4 0">
+      <include file="objects/official/stations/onion.xml" />
+    </body>
+    <body name="tile_4_1" pos="1.6 0.4 0">
+      <include file="objects/official/stations/onion.xml" />
+    </body>
+    <body name="tile_0_2" pos="-1.6 -0.4 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_4_2" pos="1.6 -0.4 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_0_3" pos="-1.6 -1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_1_3" pos="-0.8 -1.2000000000000002 0">
+      <include file="objects/official/stations/dish.xml" />
+    </body>
+    <body name="tile_2_3" pos="0.0 -1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <body name="tile_3_3" pos="0.8 -1.2000000000000002 0">
+      <include file="objects/official/stations/serve.xml" />
+    </body>
+    <body name="tile_4_3" pos="1.6 -1.2000000000000002 0">
+      <include file="objects/official/stations/counter.xml" />
+    </body>
+    <geom type="plane" pos="0 -2.3200000000000003 0.012" size="1.50 0.40 0.001" rgba="1 1 1 1" material="mat_legend" contype="0" conaffinity="0" />
+    <include file="objects/official/items/physical/item_0.xml" />
+    <include file="objects/official/items/physical/item_1.xml" />
+    <include file="objects/official/items/physical/item_2.xml" />
+    <include file="objects/official/items/physical/item_3.xml" />
+    <include file="objects/official/items/physical/item_4.xml" />
+    <include file="objects/official/items/physical/item_5.xml" />
+    <include file="objects/official/items/physical/item_6.xml" />
+    <include file="objects/official/items/physical/item_7.xml" />
+    <include file="objects/official/items/physical/item_8.xml" />
+    <include file="objects/official/items/physical/item_9.xml" />
+    <include file="objects/official/items/physical/item_10.xml" />
+    <include file="objects/official/items/physical/item_11.xml" />
+    <include file="objects/official/items/physical/item_12.xml" />
+    <include file="objects/official/items/physical/item_13.xml" />
+    <camera name="overview" pos="0 -0.35 6.24" quat="1 0 0 0" />
+    <camera name="side" pos="4.8 -4.16 4.0" xyaxes="0.654931 0.755689 -0.000000 -0.402692 0.349000 0.846190" />
+    <include file="objects/official/robots/robot_A_body.xml" />
+    <include file="objects/official/robots/robot_B_body.xml" />
+  </worldbody>
+  <contact>
+    <include file="objects/official/robots/robot_A_contacts.xml" />
+  </contact>
+  <contact>
+    <include file="objects/official/robots/robot_B_contacts.xml" />
+  </contact>
+  <actuator>
+    <include file="objects/official/robots/robot_A_actuators.xml" />
+  </actuator>
+  <actuator>
+    <include file="objects/official/robots/robot_B_actuators.xml" />
+  </actuator>
+</mujoco>

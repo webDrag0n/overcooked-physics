@@ -4,35 +4,33 @@ from pathlib import Path
 
 import yaml
 
-from overcooked_physics import KitchenPolicy, NoHandoffPolicy, run_episode
+from overcooked_physics import KitchenPolicy, StayPolicy, run_episode
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run and record one Overcooked-Physics kitchen episode")
-    parser.add_argument("--config", default=str(Path(__file__).resolve().parents[1] / "config" / "kitchen.yaml"))
+    parser = argparse.ArgumentParser(description="Record one official-Overcooked physics episode")
+    parser.add_argument(
+        "--config", default=str(Path(__file__).resolve().parents[1] / "config" / "overcooked_kitchen.yaml")
+    )
+    parser.add_argument("--layout")
+    parser.add_argument("--old-dynamics", action="store_true")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--randomize", action="store_true")
-    parser.add_argument("--policy", choices=["full", "no_handoff"], default="full")
-    parser.add_argument("--direct-nav", action="store_true")
+    parser.add_argument("--policy", choices=["scripted", "stay"], default="scripted")
     parser.add_argument("--no-render", action="store_true")
-    parser.add_argument("--no-trajectory", action="store_true", help="Disable recording for a quick debugging run")
-    parser.add_argument("--max-steps", type=int, default=None)
-    parser.add_argument("--output-dir", default="results/overcooked_physics/full")
+    parser.add_argument("--no-trajectory", action="store_true")
+    parser.add_argument("--max-steps", type=int, help="External MDP-step cap, not the environment horizon")
+    parser.add_argument("--output-dir", default="results/official_demo")
     parser.add_argument("--allow-overwrite", action="store_true")
     args = parser.parse_args()
-
-    config_path = Path(args.config).resolve()
-    with open(config_path, encoding="utf-8") as handle:
+    with open(args.config, encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
-    if config.get("scene_file"):
-        scene_file = Path(config["scene_file"])
-        if not scene_file.is_absolute():
-            config["scene_file"] = str((config_path.parent / scene_file).resolve())
-    config["seed"] = args.seed
-    config["randomize"] = bool(args.randomize or config.get("randomize", False))
-    config["navigation"] = "direct" if args.direct_nav else config["navigation"]
+    if args.layout:
+        config["layout_name"] = args.layout
+        config.pop("scene_file", None)
+    if args.old_dynamics:
+        config.setdefault("mdp_params", {})["old_dynamics"] = True
     config["render"] = not args.no_render
-    policy = NoHandoffPolicy() if args.policy == "no_handoff" else KitchenPolicy()
+    policy = StayPolicy() if args.policy == "stay" else KitchenPolicy()
     result = run_episode(
         policy,
         args.output_dir,
@@ -44,16 +42,24 @@ def main():
         allow_overwrite=args.allow_overwrite,
         save_frames=not args.no_render,
     )
-    print(json.dumps({
-        "success": result["success"],
-        "score": result["final_score"],
-        "reward_sum": result["reward_sum"],
-        "steps": result["steps"],
-        "termination": result["termination_reason"],
-        "orders": result["orders"],
-        "trajectory": result["trajectory"],
-        "output": str(Path(args.output_dir).resolve()),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "success": result["success"],
+                "score": result["final_score"],
+                "shaped_reward": result["score_breakdown"]["shaped_reward"],
+                "deliveries": result["score_breakdown"]["deliveries"],
+                "dropped_items": len(result["physical_failures"]),
+                "mdp_steps": result["steps"],
+                "physics_steps": result["physics_steps"],
+                "termination": result["termination_reason"],
+                "max_tracking_error_m": result["metrics"]["max_tracking_error_m"],
+                "trajectory": result["trajectory"],
+                "output": str(Path(args.output_dir).resolve()),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

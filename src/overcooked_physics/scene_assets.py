@@ -33,7 +33,8 @@ def scene_dependencies(scene_file):
                 if element.tag == "include":
                     raise ValueError(f"MJCF include without a file attribute in {current}")
                 continue
-            dependency = (current.parent / filename).resolve()
+            base = current.parent if element.tag == "include" else scene_root
+            dependency = (base / filename).resolve()
             if not dependency.is_relative_to(scene_root):
                 raise ValueError(f"Scene dependency escapes its scene directory: {dependency}")
             visit(dependency)
@@ -62,10 +63,7 @@ def scene_bundle_sha256(scene_file):
     scene_file = Path(scene_file).resolve()
     digest = hashlib.sha256()
     entries = [("scene.xml", scene_file)]
-    entries.extend(
-        (path.relative_to(scene_file.parent).as_posix(), path)
-        for path in scene_dependencies(scene_file)
-    )
+    entries.extend((path.relative_to(scene_file.parent).as_posix(), path) for path in scene_dependencies(scene_file))
     for logical_path, path in entries:
         digest.update(logical_path.encode("utf-8"))
         digest.update(b"\0")
@@ -117,19 +115,19 @@ def flatten_scene(scene_file):
     scene_dependencies(scene_file)
 
     def expand(element, base, active):
+        children = []
         for child in list(element):
-            if child.tag != "include":
+            if child.tag == "include":
+                include_path = (base / child.get("file")).resolve()
+                if include_path in active:
+                    raise ValueError(f"Cyclic MJCF include: {include_path}")
+                included_root = ET.parse(include_path).getroot()
+                expand(included_root, include_path.parent, active | {include_path})
+                children.extend(list(included_root))
+            else:
                 expand(child, base, active)
-                continue
-            include_path = (base / child.get("file")).resolve()
-            if include_path in active:
-                raise ValueError(f"Cyclic MJCF include: {include_path}")
-            included_root = ET.parse(include_path).getroot()
-            index = list(element).index(child)
-            element.remove(child)
-            for offset, included_child in enumerate(list(included_root)):
-                element.insert(index + offset, included_child)
-                expand(included_child, include_path.parent, active | {include_path})
+                children.append(child)
+        element[:] = children
 
     root = ET.parse(scene_file).getroot()
     expand(root, scene_file.parent, {scene_file})
@@ -139,3 +137,21 @@ def flatten_scene(scene_file):
 
 def flatten_scene_xml(scene_file):
     return ET.tostring(flatten_scene(scene_file), encoding="unicode")
+
+
+def load_mujoco_model(scene_file):
+    import mujoco
+
+    scene_file = Path(scene_file).resolve()
+    root = flatten_scene(scene_file)
+    assets = {}
+    for element in root.iter():
+        if element.tag not in ("texture", "mesh", "skin", "hfield"):
+            continue
+        filename = element.get("file")
+        if filename:
+            path = (scene_file.parent / filename).resolve()
+            if not path.is_relative_to(scene_file.parent):
+                raise ValueError(f"Scene asset escapes its scene directory: {path}")
+            assets[filename] = path.read_bytes()
+    return mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"), assets=assets)

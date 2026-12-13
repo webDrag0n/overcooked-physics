@@ -1,0 +1,7 @@
+<mujoco>
+  <body name="item_27" pos="0 0 -8.75" gravcomp="1">
+    <joint name="item_27_free" type="free" />
+    <geom name="item_27_geom" type="sphere" size="0.07 0.07 0.07" rgba="0.1 0.1 0.1 0" mass="0.2" condim="4" friction="0.8 0.8 0.005" />
+    <geom name="item_27_broth" type="cylinder" pos="0 0 0.025" size="0.10 0.10 0.008" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0" />
+  </body>
+</mujoco>

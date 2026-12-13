@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from overcooked_physics.api import Action
+from overcooked_physics.official import ACTION_NAMES, NAME_ACTIONS
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 
 
 def to_jsonable(value):
@@ -40,8 +40,7 @@ def to_jsonable(value):
 
 def write_json(path, value):
     Path(path).write_text(
-        json.dumps(to_jsonable(value), indent=2, sort_keys=True, allow_nan=False) + "\n",
-        encoding="utf-8",
+        json.dumps(to_jsonable(value), indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8"
     )
 
 
@@ -53,21 +52,22 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def canonical_action(action, agent_idx):
+def canonical_action(action, agent_idx=None):
+    from numbers import Integral
+
+    from overcooked_ai_py.mdp.actions import Action
+
     if action is None:
-        return None
-    if isinstance(action, Action):
-        action = action.to_op(agent_idx)
-    if not isinstance(action, tuple) or len(action) != 2:
-        raise TypeError(f"Unsupported action type: {type(action)!r}")
-    operator, kwargs = action
-    return {"operator": operator, "kwargs": to_jsonable(kwargs)}
+        action = Action.STAY
+    elif isinstance(action, Integral):
+        action = Action.INDEX_TO_ACTION[int(action)]
+    if action not in ACTION_NAMES:
+        raise ValueError(f"Not an official Overcooked action: {action!r}")
+    return {"operator": ACTION_NAMES[action], "kwargs": {}}
 
 
 def action_from_record(record):
-    if record is None:
-        return None
-    return record["operator"], record["kwargs"]
+    return None if record is None else NAME_ACTIONS[record["operator"]]
 
 
 def read_records(path):
@@ -111,11 +111,13 @@ class TrajectoryRecorder:
 
     def abort(self, error):
         if not self._closed:
-            self._write({
-                "record_type": "episode_end",
-                "incomplete": True,
-                "error": {"type": type(error).__name__, "message": str(error)},
-            })
+            self._write(
+                {
+                    "record_type": "episode_end",
+                    "incomplete": True,
+                    "error": {"type": type(error).__name__, "message": str(error)},
+                }
+            )
             self.close()
 
     def close(self):

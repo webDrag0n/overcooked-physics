@@ -1,0 +1,26 @@
+<mujoco>
+  <asset>
+    <texture name="official_floor_texture" type="2d" builtin="checker" rgb1="0.91 0.89 0.82" rgb2="0.72 0.78 0.77" width="256" height="256" />
+    <material name="official_floor" texture="official_floor_texture" texrepeat="5 5" />
+    <texture name="official_onion_texture" type="2d" file="assets/labels/onion.png" />
+    <material name="mat_onion" texture="official_onion_texture" emission="0.3" />
+    <texture name="official_tomato_texture" type="2d" file="assets/labels/tomato.png" />
+    <material name="mat_tomato" texture="official_tomato_texture" emission="0.3" />
+    <texture name="official_pot_texture" type="2d" file="assets/labels/pot.png" />
+    <material name="mat_pot" texture="official_pot_texture" emission="0.3" />
+    <texture name="official_dish_texture" type="2d" file="assets/labels/dish.png" />
+    <material name="mat_dish" texture="official_dish_texture" emission="0.3" />
+    <texture name="official_serve_texture" type="2d" file="assets/labels/serve.png" />
+    <material name="mat_serve" texture="official_serve_texture" emission="0.3" />
+    <texture name="official_counter_texture" type="2d" file="assets/labels/counter.png" />
+    <material name="mat_counter" texture="official_counter_texture" emission="0.3" />
+    <texture name="official_legend_texture" type="2d" file="assets/labels/legend.png" />
+    <material name="mat_legend" texture="official_legend_texture" emission="0.3" />
+    <texture name="official_robot_A_texture" type="2d" file="assets/labels/robot_A.png" />
+    <material name="mat_robot_A" texture="official_robot_A_texture" emission="0.3" />
+    <texture name="official_robot_B_texture" type="2d" file="assets/labels/robot_B.png" />
+    <material name="mat_robot_B" texture="official_robot_B_texture" emission="0.3" />
+    <material name="oc_robot_A" texture="official_robot_A_texture" emission="0.3" />
+    <material name="oc_robot_B" texture="official_robot_B_texture" emission="0.3" />
+  </asset>
+</mujoco>

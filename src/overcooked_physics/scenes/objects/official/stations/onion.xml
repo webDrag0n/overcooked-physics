@@ -1,0 +1,5 @@
+<mujoco>
+  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.48 0.32 0.19 1" />
+  <include file="../items/onion.xml" />
+  <geom type="plane" pos="0 -0.22 0.608" size="0.27 0.08 0.001" rgba="1 1 1 1" material="mat_onion" contype="0" conaffinity="0" />
+</mujoco>

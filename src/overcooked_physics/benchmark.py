@@ -1,5 +1,6 @@
 import csv
 from datetime import datetime, timezone
+from importlib.metadata import version
 import inspect
 import json
 import math
@@ -14,29 +15,9 @@ from PIL import Image
 from overcooked_physics import __version__
 from overcooked_physics.api import OvercookedPhysicsEnv
 from overcooked_physics.metrics import EpisodeMetrics, aggregate_metrics
-from overcooked_physics.recording import (
-    SCHEMA_VERSION,
-    TrajectoryRecorder,
-    canonical_action,
-    file_sha256,
-    write_json,
-)
+from overcooked_physics.official import BENCHMARK_NAME, OFFICIAL_REVISION
+from overcooked_physics.recording import SCHEMA_VERSION, TrajectoryRecorder, canonical_action, file_sha256, write_json
 from overcooked_physics.scene_assets import copy_scene_bundle, scene_metadata
-
-BENCHMARK_NAME = "Overcooked-Physics BeefBurger-v1"
-COOKING_BENCHMARK_NAME = "Overcooked-Physics Cooking-v1"
-COOKING_BENCHMARK_V2 = "Overcooked-Physics Cooking-v2"
-COOKING_BENCHMARK_V3 = "Overcooked-Physics Cooking-v3"
-
-
-def _benchmark_name(env):
-    if not env.config.get("cooking_enabled", False):
-        return BENCHMARK_NAME
-    if env.config.get("plate_required", False):
-        return COOKING_BENCHMARK_V3
-    if env.config.get("recipe_mode", "pot_recipe") == "beef_burger":
-        return COOKING_BENCHMARK_V2
-    return COOKING_BENCHMARK_NAME
 
 
 def _utc_now():
@@ -53,52 +34,67 @@ def _policy_metadata(policy):
 
 
 def _environment_metadata(env):
-    physics = env.connector._env
     scene = Path(env.config["scene_file"]).resolve()
     return {
         "package_version": __version__,
+        "benchmark": BENCHMARK_NAME,
+        "official_revision": OFFICIAL_REVISION,
+        "official_package_version": version("overcooked_ai"),
         "python_version": platform.python_version(),
         "mujoco_version": mujoco.__version__,
         "numpy_version": np.__version__,
         "scene": str(scene),
         **scene_metadata(scene),
-        "timestep_s": float(physics.model.opt.timestep),
-        "nq": int(physics.model.nq),
-        "nv": int(physics.model.nv),
-        "nu": int(physics.model.nu),
-        "observation_spec": env.connector.observation_spec(),
-        "action_spec": env.connector.action_spec(),
+        "timestep_s": float(env._physics.model.opt.timestep),
+        "nq": int(env._physics.model.nq),
+        "nv": int(env._physics.model.nv),
+        "nu": int(env._physics.model.nu),
+        "observation_spec": env.observation_spec(),
+        "action_spec": env.action_spec(),
+        "rew_shaping_params": env.mdp.reward_shaping_params,
+        "order_bonus": env.mdp.order_bonus,
     }
 
 
-def _new_milestones(state, score, seen):
-    holders = state["holders"]
-    conditions = {
-        "beef_picked": holders["payload"] is not None,
-        "lettuce_collected": holders["lettuce"] == "B",
-        "bread_collected": holders["bread"] == "B",
-        "handoff_completed": holders["payload"] == "B",
-        "burger_assembled": state["assembled"],
-        "burger_served": state["served"],
-        "trash_collected": holders["trash"] == "A",
-        "trash_disposed": state["trash_disposed"],
+def _new_milestones(env, seen):
+    events = {
+        name: any(env.official.game_stats[name])
+        for name in (
+            "onion_pickup",
+            "tomato_pickup",
+            "potting_onion",
+            "potting_tomato",
+            "dish_pickup",
+            "soup_pickup",
+            "soup_delivery",
+        )
     }
-    events = []
-    for name, condition in conditions.items():
-        if condition and name not in seen:
+    soups = [obj for obj in env.state.objects.values() if obj.name == "soup"]
+    events.update(
+        {
+            "three_ingredients": any(soup.is_full for soup in soups),
+            "cooking_started": any(soup.is_cooking or soup.is_ready for soup in soups),
+            "soup_ready": any(soup.is_ready for soup in soups),
+        }
+    )
+    result = []
+    for name, occurred in events.items():
+        if occurred and name not in seen:
             seen.add(name)
-            events.append({
-                "name": name,
-                "step": state["t"],
-                "simulation_time_s": state["simulation_time_s"],
-                "score": score,
-                "positions": state["positions"],
-            })
-    return events
+            result.append(
+                {
+                    "name": name,
+                    "step": env.timestep,
+                    "physics_step": env.physics_steps,
+                    "simulation_time_s": env.physics_steps * float(env._physics.model.opt.timestep),
+                    "score": env.episode_score(),
+                }
+            )
+    return result
 
 
 def save_rendered_episode(env, output_dir, gif_name="demo.gif"):
-    frames = env.connector.frames
+    frames = env.frames
     if not frames:
         return 0
     output_dir = Path(output_dir)
@@ -110,7 +106,7 @@ def save_rendered_episode(env, output_dir, gif_name="demo.gif"):
         output_dir / gif_name,
         save_all=True,
         append_images=images[1:],
-        duration=100,
+        duration=80,
         loop=0,
         optimize=True,
     )
@@ -134,19 +130,16 @@ def run_episode(
     trajectory_path = output_dir / "trajectory.jsonl.gz"
     if (result_path.exists() or trajectory_path.exists()) and not allow_overwrite:
         raise FileExistsError(f"{output_dir} already contains an episode; use --allow-overwrite or a new directory")
+    if max_steps is not None and max_steps <= 0:
+        raise ValueError("max_steps must be positive")
     output_dir.mkdir(parents=True, exist_ok=True)
-
     env_config = dict(config or {})
-    env_config["seed"] = int(seed)
     if save_frames:
         env_config["render"] = True
     env = OvercookedPhysicsEnv(**env_config)
-    policy_name = policy_name or type(policy).__name__
-    if max_steps is not None and max_steps <= 0:
-        env.close()
-        raise ValueError("max_steps must be positive")
-    step_cap = env.connector.horizon if max_steps is None else min(max_steps, env.connector.horizon)
-    timestep_s = float(env.connector._env.model.opt.timestep)
+    if hasattr(policy, "bind"):
+        policy.bind(env.mdp)
+    step_cap = env.horizon if max_steps is None else min(max_steps, env.horizon)
     scene_path = Path(env.config["scene_file"]).resolve()
     try:
         copy_scene_bundle(scene_path, output_dir)
@@ -159,105 +152,96 @@ def run_episode(
     wall_start = time.perf_counter()
     try:
         observation = env.reset()
-        pending = {agent: None for agent in range(env.num_agents)}
         metrics = EpisodeMetrics(env.num_agents)
-        metrics.previous_positions = np.array([
-            env.connector._env.robot_position(agent) for agent in range(env.num_agents)
-        ])
+        metrics.previous_positions = np.array([env._physics.robot_position(agent) for agent in range(env.num_agents)])
         milestones = []
         milestone_names = set()
         rewards = []
-        initial_score = env.connector.episode_score()
+        initial_score = env.episode_score()
         if record:
-            recorder = TrajectoryRecorder(trajectory_path, {
-                "benchmark": _benchmark_name(env),
-                "episode_id": f"seed_{seed}",
-                "seed": seed,
-                "policy": policy_name,
-                "config": env.config,
-                "environment": environment,
-                "policy_implementation": _policy_metadata(policy),
-                "initial_observation": observation,
-                "initial_state": env.state_snapshot(),
-                "initial_orders": env.orders_snapshot(),
-                "initial_score": initial_score,
-                "initial_physics": env.physics_snapshot(),
-                "rng_state": env.connector._env.rng.bit_generator.state,
-            })
+            recorder = TrajectoryRecorder(
+                trajectory_path,
+                {
+                    "benchmark": BENCHMARK_NAME,
+                    "episode_id": f"seed_{seed}",
+                    "seed": seed,
+                    "policy": policy_name or type(policy).__name__,
+                    "config": env.config,
+                    "environment": environment,
+                    "policy_implementation": _policy_metadata(policy),
+                    "initial_observation": observation,
+                    "initial_state": env.state_snapshot(),
+                    "initial_orders": env.orders_snapshot(),
+                    "initial_score": initial_score,
+                    "initial_physics": env.physics_snapshot(),
+                },
+            )
         done = False
-        score = initial_score
-        while not done and env.connector.timestep < step_cap:
-            step = env.connector.timestep
-            previous_observation = observation
-            new_actions = {}
-            policy_actions = {}
-            for agent in range(env.num_agents):
-                new_actions[agent] = pending[agent] is None
-                if new_actions[agent]:
-                    pending[agent] = policy.action(agent, observation[agent])
-                policy_actions[agent] = canonical_action(pending[agent], agent) if new_actions[agent] else None
-            actions = {agent: canonical_action(pending[agent], agent) for agent in range(env.num_agents)}
-            observation, score, environment_done, info = env.step(pending)
-            steps = env.connector.timestep
-            done = environment_done or steps >= step_cap
-            reward = float(info["reward"])
-            rewards.append(reward)
-            results = info["ground_results"]
-            positions = [env.connector._env.robot_position(agent) for agent in range(env.num_agents)]
-            metrics.update(actions, new_actions, results, positions)
-            state = info["state"]
-            state["simulation_time_s"] = steps * timestep_s
-            state["score_breakdown"] = info["score_breakdown"]
-            milestones.extend(_new_milestones(state, score, milestone_names))
-            if recorder is not None:
-                recorder.append({
-                    "step": step,
-                    "simulation_time_s": step * timestep_s,
-                    "next_simulation_time_s": steps * timestep_s,
-                    "observation": previous_observation,
-                    "actions": actions,
-                    "new_actions": new_actions,
-                    "policy_actions": policy_actions,
-                    "ground_results": results,
-                    "next_observation": observation,
-                    "state": state,
-                    "orders": info["orders"],
-                    "reward": reward,
-                    "score": score,
-                    "score_breakdown": info["score_breakdown"],
-                    "done": done,
-                    "environment_done": environment_done,
-                    "terminated": info["terminated"],
-                    "truncated": done and not info["terminated"],
-                    "physics": env.physics_snapshot(),
-                })
-            for agent, result in results.items():
-                if result.done:
-                    pending[agent] = None
+        while not done and env.timestep < step_cap:
+            mdp_step = env.timestep
+            physics_start = env.physics_steps
+            actions = (
+                policy.joint_action(observation)
+                if hasattr(policy, "joint_action")
+                else {agent: policy.action(agent, observation[agent]) for agent in range(env.num_agents)}
+            )
+            canonical_actions = {agent: canonical_action(action, agent) for agent, action in actions.items()}
 
-        success = env.connector.is_success()
-        steps = env.connector.timestep
-        termination_reason = "success" if success else "horizon" if environment_done else "max_steps"
+            def record_physics(tick):
+                metrics.update_physics([env._physics.robot_position(agent) for agent in range(env.num_agents)])
+                rewards.append(float(tick["reward"]))
+                if recorder is not None:
+                    recorder.append(
+                        {
+                            "step": env.physics_steps - 1,
+                            "mdp_step": mdp_step,
+                            "observation": tick["observation"],
+                            "actions": canonical_actions,
+                            "new_actions": {agent: env.physics_steps == physics_start + 1 for agent in actions},
+                            "policy_actions": canonical_actions,
+                            "next_observation": tick["next_observation"],
+                            "state": tick["state"],
+                            "orders": tick["orders"],
+                            "official_info": tick["official_info"],
+                            "reward": tick["reward"],
+                            "shaped_reward": tick["shaped_reward"],
+                            "score": tick["score"],
+                            "score_breakdown": tick["score_breakdown"],
+                            "done": tick["done"],
+                            "environment_done": tick["environment_done"],
+                            "terminated": tick["terminated"],
+                            "truncated": tick["truncated"],
+                            "physical_failures": tick["physical_failures"],
+                            "physics": tick["physics"],
+                        }
+                    )
+
+            observation, _, done, info = env.step(actions, on_physics_step=record_physics)
+            metrics.update_actions(canonical_actions, info["state"])
+            milestones.extend(_new_milestones(env, milestone_names))
+
+        steps = env.timestep
         reward_sum = math.fsum(rewards)
         result = {
             "schema_version": SCHEMA_VERSION,
-            "benchmark": _benchmark_name(env),
+            "benchmark": BENCHMARK_NAME,
             "episode_id": f"seed_{seed}",
             "seed": seed,
-            "policy": policy_name,
-            "navigation": env.config["navigation"],
-            "success": success,
+            "policy": policy_name or type(policy).__name__,
+            "success": env.is_success(),
             "complete": True,
-            "terminated": success,
-            "truncated": not success,
-            "termination_reason": termination_reason,
-            "final_score": score,
+            "terminated": bool(env.physical_failures),
+            "truncated": not env.physical_failures,
+            "termination_reason": "physical_drop" if env.physical_failures else "horizon" if done else "max_steps",
+            "physical_failures": env.physical_failures,
+            "final_score": env.episode_score(),
             "initial_score": initial_score,
             "reward_sum": reward_sum,
-            "score_consistency_error": abs(reward_sum - (score - initial_score)),
-            "score_breakdown": env.connector.score_breakdown(),
+            "score_consistency_error": abs(reward_sum - (env.episode_score() - initial_score)),
+            "score_breakdown": env.score_breakdown(),
             "steps": steps,
-            "simulation_time_s": steps * timestep_s,
+            "physics_steps": env.physics_steps,
+            "simulation_time_s": env.physics_steps * float(env._physics.model.opt.timestep),
             "max_steps": step_cap,
             "orders": env.orders_snapshot(),
             "milestones": milestones,
@@ -267,13 +251,17 @@ def run_episode(
             "config": env.config,
             "environment": environment,
             "policy_implementation": _policy_metadata(policy),
-            "trajectory": {
-                "path": trajectory_path.name,
-                "format": "jsonl.gz",
-                "transitions": steps,
-            } if recorder is not None else None,
-            "frames": len(env.connector.frames or []),
-            "rendering": "MuJoCo EGL offscreen" if env.connector.frames is not None else "disabled",
+            "trajectory": (
+                {
+                    "path": trajectory_path.name,
+                    "format": "jsonl.gz",
+                    "transitions": env.physics_steps,
+                }
+                if recorder is not None
+                else None
+            ),
+            "frames": len(env.frames or []),
+            "rendering": "MuJoCo EGL offscreen" if env.frames is not None else "disabled",
             "started_at": started_at,
             "completed_at": _utc_now(),
             "wall_time_s": time.perf_counter() - wall_start,
@@ -329,16 +317,24 @@ def run_benchmark(
             save_frames=save_frames,
         )
         episodes.append(episode)
-        print(json.dumps({
-            "seed": seed,
-            "success": episode["success"],
-            "score": episode["final_score"],
-            "steps": episode["steps"],
-            "termination": episode["termination_reason"],
-        }), flush=True)
+        print(
+            json.dumps(
+                {
+                    "seed": seed,
+                    "success": episode["success"],
+                    "score": episode["final_score"],
+                    "deliveries": episode["score_breakdown"]["deliveries"],
+                    "dropped_items": len(episode["physical_failures"]),
+                    "mdp_steps": episode["steps"],
+                    "physics_steps": episode["physics_steps"],
+                    "termination": episode["termination_reason"],
+                }
+            ),
+            flush=True,
+        )
     summary = {
         "schema_version": SCHEMA_VERSION,
-        "benchmark": episodes[0]["benchmark"],
+        "benchmark": BENCHMARK_NAME,
         "created_at": _utc_now(),
         "seeds": seeds,
         "base_config": dict(config or {}),
@@ -347,20 +343,33 @@ def run_benchmark(
     }
     write_json(output_dir / "summary.json", summary)
     fields = [
-        "seed", "policy", "navigation", "success", "termination_reason", "final_score",
-        "serve_credit", "trash_disposal_credit", "time_penalty", "late_failure_penalty",
-        "reward_sum", "steps", "simulation_time_s", "total_path_length_m", "wall_time_s",
-        "trajectory_bytes", "trajectory_sha256",
+        "seed",
+        "policy",
+        "success",
+        "termination_reason",
+        "final_score",
+        "shaped_reward",
+        "deliveries",
+        "dropped_items",
+        "reward_sum",
+        "steps",
+        "physics_steps",
+        "simulation_time_s",
+        "total_path_length_m",
+        "max_tracking_error_m",
+        "wall_time_s",
+        "trajectory_bytes",
+        "trajectory_sha256",
     ]
     with (output_dir / "episodes.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         for episode in episodes:
             row = {key: episode[key] for key in fields if key in episode}
-            row.update({key: episode["score_breakdown"][key] for key in (
-                "serve_credit", "trash_disposal_credit", "time_penalty", "late_failure_penalty"
-            )})
+            row.update({key: episode["score_breakdown"][key] for key in ("shaped_reward", "deliveries")})
+            row["dropped_items"] = len(episode["physical_failures"])
             row["total_path_length_m"] = episode["metrics"]["total_path_length_m"]
+            row["max_tracking_error_m"] = episode["metrics"]["max_tracking_error_m"]
             row["trajectory_bytes"] = episode["trajectory"]["bytes"]
             row["trajectory_sha256"] = episode["trajectory"]["sha256"]
             writer.writerow(row)

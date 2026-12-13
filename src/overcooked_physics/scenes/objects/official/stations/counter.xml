@@ -1,0 +1,4 @@
+<mujoco>
+  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.48 0.32 0.19 1" />
+  <geom type="plane" pos="0 0 0.606" size="0.25 0.08 0.001" rgba="1 1 1 1" material="mat_counter" contype="0" conaffinity="0" />
+</mujoco>

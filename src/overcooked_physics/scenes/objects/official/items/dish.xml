@@ -1,0 +1,5 @@
+<mujoco>
+  <geom type="cylinder" pos="0 0 0.63" size="0.18 0.18 0.012" rgba="0.94 0.94 0.90 1" />
+  <geom type="cylinder" pos="0 0 0.655" size="0.18 0.18 0.012" rgba="0.94 0.94 0.90 1" />
+  <geom type="cylinder" pos="0 0 0.68" size="0.18 0.18 0.012" rgba="0.94 0.94 0.90 1" />
+</mujoco>

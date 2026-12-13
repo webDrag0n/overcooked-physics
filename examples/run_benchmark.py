@@ -4,33 +4,31 @@ from pathlib import Path
 
 import yaml
 
-from overcooked_physics import KitchenPolicy, NoHandoffPolicy, run_benchmark
+from overcooked_physics import KitchenPolicy, StayPolicy, run_benchmark
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run reproducible Overcooked-Physics benchmark episodes")
+    parser = argparse.ArgumentParser(description="Run official-Overcooked physics benchmark episodes")
     parser.add_argument("--config", default=str(Path(__file__).resolve().parents[1] / "config" / "kitchen.yaml"))
-    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
-    parser.add_argument("--randomize", action="store_true")
-    parser.add_argument("--policy", choices=["full", "no_handoff"], default="full")
-    parser.add_argument("--navigation", choices=["astar", "direct"], default="astar")
-    parser.add_argument("--max-steps", type=int, default=None)
+    parser.add_argument("--layout")
+    parser.add_argument("--old-dynamics", action="store_true")
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0])
+    parser.add_argument("--policy", choices=["scripted", "stay"], default="scripted")
+    parser.add_argument("--max-steps", type=int, help="External MDP-step cap, not the environment horizon")
     parser.add_argument("--render", action="store_true")
-    parser.add_argument("--output-dir", default="results/benchmark/full")
+    parser.add_argument("--output-dir", default="results/benchmark/scripted")
     parser.add_argument("--allow-overwrite", action="store_true")
     args = parser.parse_args()
-
-    config_path = Path(args.config).resolve()
-    with open(config_path, encoding="utf-8") as handle:
+    with open(args.config, encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
-    if config.get("scene_file"):
-        scene_file = Path(config["scene_file"])
-        if not scene_file.is_absolute():
-            config["scene_file"] = str((config_path.parent / scene_file).resolve())
-    config["randomize"] = bool(args.randomize or config.get("randomize", False))
-    config["navigation"] = args.navigation
-    config["render"] = args.render
-    policy_class = NoHandoffPolicy if args.policy == "no_handoff" else KitchenPolicy
+    if args.layout:
+        config["layout_name"] = args.layout
+        config.pop("scene_file", None)
+    if args.old_dynamics:
+        config.setdefault("mdp_params", {})["old_dynamics"] = True
+    if args.render:
+        config["render"] = True
+    policy_class = StayPolicy if args.policy == "stay" else KitchenPolicy
     summary = run_benchmark(
         lambda seed: policy_class(),
         args.seeds,

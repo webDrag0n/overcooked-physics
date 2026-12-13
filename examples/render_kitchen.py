@@ -5,125 +5,105 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from overcooked_physics import KitchenPolicy, OvercookedPhysicsEnv
+from overcooked_physics.benchmark import save_rendered_episode
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Render Overcooked-Physics milestones")
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--randomize", action="store_true")
-    parser.add_argument("--output-dir", default="results/overcooked_physics/renders")
+    parser = argparse.ArgumentParser(description="Render the official soup task through its first delivery")
+    parser.add_argument("--layout", default="cramped_room")
+    parser.add_argument("--output-dir", default="results/official_renders")
     parser.add_argument("--allow-overwrite", action="store_true")
     args = parser.parse_args()
-
     output = Path(args.output_dir)
-    result_path = output / "result.json"
-    if result_path.exists() and not args.allow_overwrite:
-        raise FileExistsError(f"{result_path} exists; use --allow-overwrite or another --output-dir")
+    if (output / "renders.json").exists() and not args.allow_overwrite:
+        raise FileExistsError(f"{output} already contains renders; use --allow-overwrite")
     output.mkdir(parents=True, exist_ok=True)
-
-    env = OvercookedPhysicsEnv(seed=args.seed, randomize=args.randomize, render=True)
+    env = OvercookedPhysicsEnv(layout_name=args.layout, render=True, frame_every=1000000)
     policy = KitchenPolicy()
+    policy.bind(env.mdp)
     observation = env.reset()
     captures = []
 
-    def capture(name, title):
+    def capture(key, title):
+        if any(item["key"] == key for item in captures):
+            return
+        title = f"{len(captures) + 1}. {title.partition('. ')[2]}"
+        name = f"{len(captures) + 1:02d}_{key}"
         paths = {}
         for camera in ("overview", "side"):
             path = output / f"{name}_{camera}.png"
             Image.fromarray(env.render(camera)).save(path)
             paths[camera] = str(path)
-        captures.append({"name": name, "title": title, "paths": paths, "state": env.state_snapshot()})
+        captures.append({"key": key, "title": title, "paths": paths, "state": env.state_snapshot()})
 
-    capture("01_initial", "Kitchen and ingredients")
-    pending = {i: None for i in range(env.num_agents)}
-    while not env.connector.is_done():
-        for i in range(env.num_agents):
-            if pending[i] is None:
-                pending[i] = policy.action(i, observation[i])
-        observation, score, done, info = env.step(pending)
-        for i, result in info["ground_results"].items():
-            if result.done:
-                pending[i] = None
-        c = env.connector
-        if c.holders["payload"] == "A" and not any(x["name"] == "02_beef" for x in captures):
-            capture("02_beef", "A picks up beef")
-        if c.cfg.get("plate_required", False):
-            if {"lettuce", "bread"}.issubset(c.assembly_contents) and not any(x["name"] == "03_ingredients" for x in captures):
-                capture("03_ingredients", "Lettuce and bread on counter, not in pot")
-            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
-                capture("04_handoff", "A hands beef to B")
-            if c.cooking and c.cook_steps >= c.cook_duration * 0.45 and not any(x["name"] == "05_cooking" for x in captures):
-                capture("05_cooking", "Pot cooks only the beef patty")
-            if c.pot_patty and not any(x["name"] == "06_cooked" for x in captures):
-                capture("06_cooked", "Beef patty is cooked")
-            if c.holders["plate"] == "B" and not c.assembled and not any(x["name"] == "07_plate" for x in captures):
-                capture("07_plate", "B picks up a plate")
-            if c.assembled and c.holders["burger"] == "B" and not any(x["name"] == "08_assembled" for x in captures):
-                capture("08_assembled", "Cooked patty + lettuce + bread on plate")
-            if c.served and not any(x["name"] == "09_served" for x in captures):
-                capture("09_served", "Burger is served on a plate")
-            if c.is_success() and not any(x["name"] == "10_complete" for x in captures):
-                capture("10_complete", "Burger served and trash cleared")
-        elif c.cfg.get("recipe_mode", "pot_recipe") == "beef_burger":
-            if all(c.holders[name] == "B" for name in ("lettuce", "bread")) and not any(x["name"] == "03_ingredients" for x in captures):
-                capture("03_ingredients", "Lettuce and bread stay out of pot")
-            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
-                capture("04_handoff", "A hands beef to B")
-            if c.cooking and c.cook_steps >= c.cook_duration * 0.45 and not any(x["name"] == "05_cooking" for x in captures):
-                capture("05_cooking", "Pot cooks only the beef patty")
-            if c.pot_patty and not any(x["name"] == "06_cooked" for x in captures):
-                capture("06_cooked", "Beef patty is cooked")
-            if c.assembled and c.holders["burger"] == "B" and not any(x["name"] == "07_assembled" for x in captures):
-                capture("07_assembled", "Cooked patty + lettuce + bread")
-            if c.served and not any(x["name"] == "08_served" for x in captures):
-                capture("08_served", "Burger is assembled and served")
-            if c.is_success() and not any(x["name"] == "09_complete" for x in captures):
-                capture("09_complete", "Burger served and trash cleared")
-        elif c.cfg.get("cooking_enabled", False):
-            if len(c.pot_contents) >= 2 and not any(x["name"] == "03_ingredients" for x in captures):
-                capture("03_ingredients", "Ingredients go into the pot")
-            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
-                capture("04_handoff", "A hands beef to B")
-            if c.cooking and c.cook_steps >= c.cook_duration * 0.45 and not any(x["name"] == "05_cooking" for x in captures):
-                capture("05_cooking", "Pot cooks the ingredients")
-            if c.pot_burger and not any(x["name"] == "06_cooked" for x in captures):
-                capture("06_cooked", "Cooked burger is ready")
-            if c.served and not any(x["name"] == "07_served" for x in captures):
-                capture("07_served", "B serves the burger")
-            if c.is_success() and not any(x["name"] == "08_complete" for x in captures):
-                capture("08_complete", "Burger served and trash cleared")
-        else:
-            if all(c.holders[name] == "B" for name in ("lettuce", "bread")) and not any(x["name"] == "03_ingredients" for x in captures):
-                capture("03_ingredients", "B collects lettuce and bread")
-            if c.holders["payload"] == "B" and not any(x["name"] == "04_handoff" for x in captures):
-                capture("04_handoff", "A hands beef to B")
-            if c.assembled and not any(x["name"] == "05_assembled" for x in captures):
-                capture("05_assembled", "B assembles the burger")
-            if c.served and not any(x["name"] == "06_served" for x in captures):
-                capture("06_served", "B serves the burger")
-            if c.is_success() and not any(x["name"] == "07_complete" for x in captures):
-                capture("07_complete", "Burger served and trash cleared")
-        if done:
-            break
+    capture("initial", "1. Official layout and ingredient dispensers")
+    while not env.is_done() and not env.is_success():
+        actions = policy.joint_action(observation)
+        observation, _, _, _ = env.step(actions)
+        env.frames.append(env.render("overview"))
+        stats = env.official.game_stats
+        soups = [obj for obj in env.state.objects.values() if obj.name == "soup"]
+        if any(stats["onion_pickup"]):
+            capture("onion", "2. Pick up one onion (empty hands required)")
+        if any(stats["potting_onion"]):
+            capture("potting", "3. Place an onion into the pot")
+        if any(soup.is_full for soup in soups):
+            capture("full", "4. Three onions in the pot")
+        if any(soup.is_cooking for soup in soups):
+            capture("cooking", "5. Empty-hand INTERACT starts cooking")
+        if any(soup.is_cooking and soup._cooking_tick >= 10 for soup in soups):
+            capture("halfway", "6. Ten of twenty official MDP steps")
+        if any(soup.is_ready for soup in soups):
+            capture("ready", "7. Soup is ready after 20 MDP steps")
+        if any(stats["dish_pickup"]):
+            capture("dish", "8. Pick up a dish")
+        if any(stats["soup_pickup"]):
+            capture("soup", "9. INTERACT transfers cooked soup to the dish")
+        if env.is_success():
+            capture("delivery", "10. Deliver soup: official sparse reward +20")
+    if not env.is_success():
+        raise RuntimeError(f"No soup was delivered: {env.state_snapshot()}")
 
-    if not env.connector.is_success():
-        raise RuntimeError(f"Kitchen demo did not complete: {env.state_snapshot()}")
-    result = {"success": True, "score": score, "steps": env.connector.timestep,
-              "orders": env.orders_snapshot(), "captures": captures}
-    result_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
-
-    sheet = Image.new("RGB", (800, ((len(captures) + 1) // 2) * 340), "white")
+    sheet = Image.new("RGB", (960, ((len(captures) + 1) // 2) * 400), "white")
     draw = ImageDraw.Draw(sheet)
-    for index, capture_info in enumerate(captures):
-        x = (index % 2) * 400
-        y = (index // 2) * 340
-        image = Image.open(capture_info["paths"]["overview"]).convert("RGB").resize((400, 300))
+    for index, item in enumerate(captures):
+        x, y = (index % 2) * 480, (index // 2) * 400
+        image = Image.open(item["paths"]["overview"]).convert("RGB").resize((480, 360))
         sheet.paste(image, (x, y))
-        draw.rectangle((x, y + 300, x + 400, y + 340), fill=(18, 43, 60))
-        draw.text((x + 12, y + 311), capture_info["title"], fill="white")
-    sheet.save(output / "contact_sheet.png")
-    print(json.dumps({"success": True, "steps": env.connector.timestep, "images": len(captures) * 2 + 1,
-                      "contact_sheet": str((output / "contact_sheet.png").resolve())}, indent=2))
+        draw.rectangle((x, y + 360, x + 480, y + 400), fill=(18, 43, 60))
+        draw.text((x + 10, y + 373), item["title"], fill="white")
+    sheet.save(output / "task_stages.png")
+    Image.open(captures[0]["paths"]["overview"]).save(output / "kitchen_overview.png")
+    Image.open(captures[0]["paths"]["side"]).save(output / "kitchen_side.png")
+    ready = next(item for item in captures if item["key"] == "ready")
+    Image.open(ready["paths"]["side"]).save(output / "cooking_pot.png")
+    save_rendered_episode(env, output)
+    (output / "renders.json").write_text(
+        json.dumps(
+            {
+                "render_only": True,
+                "layout": args.layout,
+                "deliveries": env.delivery_count(),
+                "score": env.episode_score(),
+                "mdp_steps": env.timestep,
+                "horizon": env.horizon,
+                "captures": captures,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    print(
+        json.dumps(
+            {
+                "deliveries": env.delivery_count(),
+                "score": env.episode_score(),
+                "mdp_steps": env.timestep,
+                "task_stages": str((output / "task_stages.png").resolve()),
+            },
+            indent=2,
+        )
+    )
     env.close()
 
 
