@@ -1,9 +1,59 @@
-<mujoco model="overcooked_actuators">
+<actuator>
   <velocity name="robot_A_fl_motor" joint="robot_A_fl_spin" kv="0.8" ctrlrange="-20 20" />
   <velocity name="robot_A_fr_motor" joint="robot_A_fr_spin" kv="0.8" ctrlrange="-20 20" />
   <velocity name="robot_A_rl_motor" joint="robot_A_rl_spin" kv="0.8" ctrlrange="-20 20" />
   <velocity name="robot_A_rr_motor" joint="robot_A_rr_spin" kv="0.8" ctrlrange="-20 20" />
-  <general name="robot_A_fx" joint="robot_A_chassis" gear="1 0 0 0 0 0" ctrlrange="-100 100" />
-  <general name="robot_A_fy" joint="robot_A_chassis" gear="0 1 0 0 0 0" ctrlrange="-100 100" />
-  <general name="robot_A_yaw" joint="robot_A_chassis" gear="0 0 0 0 0 1" ctrlrange="-20 20" />
-</mujoco>
+  <position name="robot_A_left_shoulder_pitch" joint="robot_A_left_shoulder_pitch_joint" kp="175" forcerange="-55 55" ctrlrange="-1.3613568166 2.4783675378" ctrllimited="true" />
+  <position name="robot_A_left_shoulder_yaw" joint="robot_A_left_shoulder_yaw_joint" kp="165" forcerange="-48 48" ctrlrange="-1.3613568166 1.3613568166" ctrllimited="true" />
+  <position name="robot_A_left_upper_twist" joint="robot_A_left_upper_twist_joint" kp="108" forcerange="-32 32" ctrlrange="-1.9547687622 1.9547687622" ctrllimited="true" />
+  <position name="robot_A_left_elbow" joint="robot_A_left_elbow_joint" kp="125" forcerange="-36 36" ctrlrange="0.0872664626 2.2689280276" ctrllimited="true" />
+  <position name="robot_A_left_forearm_roll" joint="robot_A_left_forearm_roll_joint" kp="55" forcerange="-12 12" ctrlrange="-2.5307274154 2.5307274154" ctrllimited="true" />
+  <position name="robot_A_left_wrist_yaw" joint="robot_A_left_wrist_yaw_joint" kp="60" forcerange="-12 12" ctrlrange="-1.0821041362 1.0821041362" ctrllimited="true" />
+  <position name="robot_A_left_wrist" joint="robot_A_left_wrist_joint" kp="60" forcerange="-12 12" ctrlrange="-1.3613568166 1.3962634016" ctrllimited="true" />
+  <position name="robot_A_left_index_mcp" joint="robot_A_left_index_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_left_index_pip" joint="robot_A_left_index_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_index_dip" joint="robot_A_left_index_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_middle_mcp" joint="robot_A_left_middle_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_left_middle_pip" joint="robot_A_left_middle_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_middle_dip" joint="robot_A_left_middle_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_ring_mcp" joint="robot_A_left_ring_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_left_ring_pip" joint="robot_A_left_ring_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_ring_dip" joint="robot_A_left_ring_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_little_mcp" joint="robot_A_left_little_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_left_little_pip" joint="robot_A_left_little_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_little_dip" joint="robot_A_left_little_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_thumb_opposition" joint="robot_A_left_thumb_opposition_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="0 2.65" />
+  <position name="robot_A_left_thumb_cmc" joint="robot_A_left_thumb_cmc_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_left_thumb_mcp" joint="robot_A_left_thumb_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.48 1.65" />
+  <position name="robot_A_left_thumb_ip" joint="robot_A_left_thumb_ip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.48 1.65" />
+  <position name="robot_A_right_shoulder_pitch" joint="robot_A_right_shoulder_pitch_joint" kp="175" forcerange="-55 55" ctrlrange="-1.3613568166 2.4783675378" ctrllimited="true" />
+  <position name="robot_A_right_shoulder_yaw" joint="robot_A_right_shoulder_yaw_joint" kp="165" forcerange="-48 48" ctrlrange="-1.3613568166 1.3613568166" ctrllimited="true" />
+  <position name="robot_A_right_upper_twist" joint="robot_A_right_upper_twist_joint" kp="108" forcerange="-32 32" ctrlrange="-1.9547687622 1.9547687622" ctrllimited="true" />
+  <position name="robot_A_right_elbow" joint="robot_A_right_elbow_joint" kp="125" forcerange="-36 36" ctrlrange="0.0872664626 2.2689280276" ctrllimited="true" />
+  <position name="robot_A_right_forearm_roll" joint="robot_A_right_forearm_roll_joint" kp="55" forcerange="-12 12" ctrlrange="-2.5307274154 2.5307274154" ctrllimited="true" />
+  <position name="robot_A_right_wrist_yaw" joint="robot_A_right_wrist_yaw_joint" kp="60" forcerange="-12 12" ctrlrange="-1.0821041362 1.0821041362" ctrllimited="true" />
+  <position name="robot_A_right_wrist" joint="robot_A_right_wrist_joint" kp="60" forcerange="-12 12" ctrlrange="-1.3613568166 1.3962634016" ctrllimited="true" />
+  <position name="robot_A_right_index_mcp" joint="robot_A_right_index_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_right_index_pip" joint="robot_A_right_index_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_index_dip" joint="robot_A_right_index_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_middle_mcp" joint="robot_A_right_middle_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_right_middle_pip" joint="robot_A_right_middle_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_middle_dip" joint="robot_A_right_middle_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_ring_mcp" joint="robot_A_right_ring_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_right_ring_pip" joint="robot_A_right_ring_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_ring_dip" joint="robot_A_right_ring_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_little_mcp" joint="robot_A_right_little_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-1.14 1.68" />
+  <position name="robot_A_right_little_pip" joint="robot_A_right_little_pip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_little_dip" joint="robot_A_right_little_dip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_thumb_opposition" joint="robot_A_right_thumb_opposition_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="0 2.65" />
+  <position name="robot_A_right_thumb_cmc" joint="robot_A_right_thumb_cmc_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.15 1.95" />
+  <position name="robot_A_right_thumb_mcp" joint="robot_A_right_thumb_mcp_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.48 1.65" />
+  <position name="robot_A_right_thumb_ip" joint="robot_A_right_thumb_ip_joint" kp="6.5" forcerange="-1.2 1.2" ctrlrange="-0.48 1.65" />
+  <position name="robot_A_look_yaw" joint="robot_A_look_yaw_joint" kp="12" kv="0.36" ctrlrange="-0.75 0.75" forcerange="-2 2" />
+  <position name="robot_A_look_pitch" joint="robot_A_look_pitch_joint" kp="12" kv="0.36" ctrlrange="-0.18 0.48" forcerange="-2 2" />
+  <general name="robot_A_fx" joint="robot_A_chassis" gear="1 0 0 0 0 0" ctrlrange="-180 180" />
+  <general name="robot_A_fy" joint="robot_A_chassis" gear="0 1 0 0 0 0" ctrlrange="-180 180" />
+  <general name="robot_A_roll" joint="robot_A_chassis" gear="0 0 0 1 0 0" ctrlrange="-60 60" />
+  <general name="robot_A_pitch" joint="robot_A_chassis" gear="0 0 0 0 1 0" ctrlrange="-60 60" />
+  <general name="robot_A_yaw" joint="robot_A_chassis" gear="0 0 0 0 0 1" ctrlrange="-30 30" />
+</actuator>

@@ -194,9 +194,9 @@ def run_episode(
                     recorder.append(
                         {
                             "step": env.physics_steps - 1,
-                            "mdp_step": mdp_step,
+                            "mdp_step": tick.get("mdp_step", mdp_step),
                             "observation": tick["observation"],
-                            "actions": canonical_actions,
+                            "actions": tick["actions"],
                             "new_actions": {agent: env.physics_steps == physics_start + 1 for agent in actions},
                             "policy_actions": canonical_actions,
                             "next_observation": tick["next_observation"],

@@ -1,7 +1,10 @@
 include LICENSE
 include README.md
+include docs/visual_assets.md
+include docs/motion_control.md
+recursive-include tests *.py
 recursive-include config *.yaml
-recursive-include docs/images *.png *.gif
+recursive-include docs/images *.png *.webp
 recursive-include examples *.py
-recursive-include src/overcooked_physics/scenes *.xml *.png
+recursive-include src/overcooked_physics/scenes *.xml *.png *.obj
 recursive-include tools *.py

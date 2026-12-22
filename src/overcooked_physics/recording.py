@@ -11,7 +11,7 @@ import numpy as np
 
 from overcooked_physics.official import ACTION_NAMES, NAME_ACTIONS
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "4.0"
 
 
 def to_jsonable(value):
@@ -57,6 +57,14 @@ def canonical_action(action, agent_idx=None):
 
     from overcooked_ai_py.mdp.actions import Action
 
+    if isinstance(action, dict):
+        operator = action.get("action", action.get("operator"))
+        if operator is None:
+            raise ValueError(f"Skill action has no operator: {action!r}")
+        kwargs = {key: value for key, value in action.items() if key not in ("action", "operator")}
+        return {"operator": operator, "kwargs": to_jsonable(kwargs)}
+    if isinstance(action, str) and action not in NAME_ACTIONS:
+        return {"operator": action, "kwargs": {}}
     if action is None:
         action = Action.STAY
     elif isinstance(action, Integral):
@@ -67,7 +75,11 @@ def canonical_action(action, agent_idx=None):
 
 
 def action_from_record(record):
-    return None if record is None else NAME_ACTIONS[record["operator"]]
+    if record is None:
+        return None
+    if record["operator"] in NAME_ACTIONS and not record.get("kwargs"):
+        return NAME_ACTIONS[record["operator"]]
+    return {"action": record["operator"], **record.get("kwargs", {})}
 
 
 def read_records(path):

@@ -1,3 +1,14 @@
 <mujoco>
-  <geom type="sphere" pos="0 0 0.72" size="0.13 0.13 0.13" rgba="0.85 0.12 0.08 1" />
+  <geom type="sphere" pos="0 0 .72" size=".13" contype="0" conaffinity="0" rgba="0 0 0 0" />
+  <geom type="box" material="oak" contype="0" conaffinity="0" mass="0" pos="0 0.027 0.600" size="0.094 0.248 0.001" />
+  <geom type="box" material="oak" contype="0" conaffinity="0" mass="0" pos="0 0.284 0.629" size="0.261 0.009 0.029" />
+  <geom type="box" material="oak" contype="0" conaffinity="0" mass="0" pos="-0.27 0.095 0.634" size="0.009 0.197 0.034" />
+  <geom type="box" material="oak" contype="0" conaffinity="0" mass="0" pos="-0.179 0.121 0.606" size="0.082 0.154 0.006" />
+  <geom type="box" material="oak" contype="0" conaffinity="0" mass="0" pos="0.27 0.095 0.634" size="0.009 0.197 0.034" />
+  <geom type="box" material="oak" contype="0" conaffinity="0" mass="0" pos="0.179 0.121 0.606" size="0.082 0.154 0.006" />
+  <geom type="mesh" material="food_tomato" contype="0" conaffinity="0" mass="0" mesh="food_tomato" pos="-0.183 0.015 0.6871" euler="-0.23 0.31 1.07" />
+  <geom type="mesh" material="food_tomato" contype="0" conaffinity="0" mass="0" mesh="food_tomato" pos="-0.184 0.181 0.6862" euler="0.42 -0.24 3.73" />
+  <geom type="mesh" material="food_tomato" contype="0" conaffinity="0" mass="0" mesh="food_tomato" pos="-0.005 0.182 0.6731" euler="0.2 0.15 2.8" />
+  <geom type="mesh" material="food_tomato" contype="0" conaffinity="0" mass="0" mesh="food_tomato" pos="0.174 0.189 0.6834" euler="-0.38 0.06 4.22" />
+  <geom type="mesh" material="food_tomato" contype="0" conaffinity="0" mass="0" mesh="food_tomato" pos="0.182 0.015 0.6857" euler="0.14 -0.34 1.7" />
 </mujoco>

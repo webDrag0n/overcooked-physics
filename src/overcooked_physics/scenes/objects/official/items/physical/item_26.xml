@@ -1,7 +1,11 @@
 <mujoco>
   <body name="item_26" pos="0 0 -8.5" gravcomp="1">
-    <joint name="item_26_free" type="free" />
-    <geom name="item_26_geom" type="sphere" size="0.07 0.07 0.07" rgba="0.1 0.1 0.1 0" mass="0.2" condim="4" friction="0.8 0.8 0.005" />
-    <geom name="item_26_broth" type="cylinder" pos="0 0 0.025" size="0.10 0.10 0.008" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0" />
+    <joint name="item_26_free" type="free" damping="0.5" />
+    <geom name="item_26_geom" type="sphere" size="0.07 0.07 0.07" rgba="0.1 0.1 0.1 0" mass="0.2" condim="4" friction="1.0 1.0 0.02" />
+    <geom type="mesh" material="food_onion" contype="0" conaffinity="0" mass="0" mesh="food_onion" name="item_26_visual" pos="0 0 0" rgba="0 0 0 0" />
+    <geom type="mesh" material="food_tomato" contype="0" conaffinity="0" mass="0" mesh="food_tomato" name="item_26_tomato" pos="0 0 0" rgba="0 0 0 0" />
+    <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" name="item_26_dish" pos="0 0 0" rgba="0 0 0 0" />
+    <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_bowl" name="item_26_bowl" pos="0 0 0" rgba="0 0 0 0" />
+    <geom type="mesh" material="food_broth" contype="0" conaffinity="0" mass="0" mesh="food_broth" name="item_26_broth" pos="0 0 0.010" rgba="0 0 0 0" />
   </body>
 </mujoco>

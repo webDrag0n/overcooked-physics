@@ -8,6 +8,7 @@ import mujoco
 
 from overcooked_physics.geometry import grid_to_world
 from overcooked_physics.items import ItemPhysics
+from overcooked_physics.manipulation import ManipulationController
 from overcooked_physics.scene_assets import load_mujoco_model
 
 
@@ -23,27 +24,59 @@ class MujocoKitchen:
         self.model = load_mujoco_model(self.scene_file)
         self.data = mujoco.MjData(self.model)
         self._initial_qpos = self.data.qpos.copy()
-        self.renderer = mujoco.Renderer(self.model, height=render_height, width=render_width) if render else None
+        self.renderer = (
+            mujoco.Renderer(self.model, height=render_height, width=render_width) if render else None
+        )
         self.actuators = {
             f"{robot}_{name}": mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, f"{robot}_{name}")
             for robot in ("robot_A", "robot_B")
-            for name in ("fl_motor", "fr_motor", "rl_motor", "rr_motor", "fx", "fy", "yaw")
+            for name in ("fl_motor", "fr_motor", "rl_motor", "rr_motor", "fx", "fy", "roll", "pitch", "yaw")
         }
         self.joints = {
             agent: mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, f"robot_{label}_chassis")
             for agent, label in enumerate(("A", "B"))
         }
-        if any(joint < 0 for joint in self.joints.values()) or any(index < 0 for index in self.actuators.values()):
-            raise ValueError("The scene must contain both official mecanum robots")
+        if any(joint < 0 for joint in self.joints.values()) or any(
+            index < 0 for index in self.actuators.values()
+        ):
+            raise ValueError("The scene must contain both official mecanum-humanoid robots")
         self.items = ItemPhysics(self.model, self.data, mdp)
+        self.manipulation = ManipulationController(self.model, self.data, self.items)
         self.pot_geoms = {
-            position: self._body_geoms(f"pot_{position[0]}_{position[1]}") for position in mdp.get_pot_locations()
+            position: self._body_geoms(f"pot_{position[0]}_{position[1]}")
+            for position in mdp.get_pot_locations()
         }
         self.yaw_reference = np.zeros(2)
+        # World-frame velocity commands (vx, vy, yaw rate), retained between actions.
+        self._drive_velocity = np.zeros((2, 3))
+        self.position_overrides = {}
+        self._backout = {}
+
+    def leave_station(self, agent, state):
+        """Reverse into the aisle before turning a chassis parked against a counter."""
+        parked = self.position_overrides.pop(agent, None)
+        if parked is None:
+            return
+        centre = self.world_position(state.players[agent].position)
+        yaw = self.target_yaw(agent, state)
+        front = np.array([np.cos(yaw), np.sin(yaw)])
+        if (parked - centre) @ front > 0.04:
+            self._backout[agent] = (centre, yaw)
+
+    def set_interaction_pose(self, agent, state, target_grid, offset=0.12):
+        player_position = self.world_position(state.players[agent].position)
+        direction = self.world_position(target_grid) - player_position
+        direction /= np.linalg.norm(direction)
+        self.position_overrides[agent] = player_position + offset * direction
+
+    def control_position(self, agent, state):
+        if agent in self.position_overrides:
+            return np.array(self.position_overrides[agent])
+        return self.world_position(state.players[agent].position)
 
     def _body_geoms(self, name):
         body = self.model.body(name)
-        return [int(body.geomadr) + offset for offset in range(int(body.geomnum))]
+        return [int(body.geomadr[0]) + offset for offset in range(int(body.geomnum[0]))]
 
     def world_position(self, grid_position):
         return np.array(grid_to_world(grid_position, self.mdp.shape))
@@ -60,10 +93,13 @@ class MujocoKitchen:
         return float(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
 
     def reset(self, state):
+        self.position_overrides = {}
+        self._backout.clear()
         mujoco.mj_resetData(self.model, self.data)
         self.data.qpos[:] = self._initial_qpos
         self.data.qvel[:] = 0
         self.data.ctrl[:] = 0
+        self._drive_velocity.fill(0)
         self.items.reset()
         for agent, player in enumerate(state.players):
             joint = self.joints[agent]
@@ -73,6 +109,7 @@ class MujocoKitchen:
             self.data.qpos[address : address + 3] = [x, y, self._initial_qpos[address + 2]]
             self.data.qpos[address + 3 : address + 7] = [np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
             self.data.qvel[self.model.jnt_dofadr[joint] : self.model.jnt_dofadr[joint] + 6] = 0
+        self.manipulation.reset()
         mujoco.mj_forward(self.model, self.data)
         self.sync_state(state)
 
@@ -80,8 +117,10 @@ class MujocoKitchen:
         for agent, player in enumerate(state.players):
             self.yaw_reference[agent] = self.target_yaw(agent, state)
         self.items.sync(state)
+        self.manipulation.soup.sync(state)
         for position, geoms in self.pot_geoms.items():
             self._set_pot(geoms, state.objects.get(position))
+        mujoco.mj_forward(self.model, self.data)
 
     def _set_pot(self, geoms, soup):
         fill = self.model.geom(geoms[5])
@@ -94,25 +133,84 @@ class MujocoKitchen:
         return self.items.check_drops()
 
     def drive(self, state):
+        dt = self.model.opt.timestep
+        response_time = max(dt, 0.045)
         for agent in range(len(state.players)):
-            delta = self.world_position(state.players[agent].position) - self.robot_position(agent)
+            robot = self.manipulation.robots[agent]
+            task = robot["active"]
+            base_locked = task is not None and task.get("started", False)
+            target_position = task["base_position"] if base_locked else self.control_position(agent, state)
+            # The official state is committed after settling. Steer toward
+            # this action's predicted heading during the move itself.
+            self.yaw_reference[agent] = self.target_yaw(agent, state)
+            target_yaw = task["base_yaw"] if base_locked else self.yaw_reference[agent]
+            if agent in self._backout:
+                centre, yaw = self._backout[agent]
+                # The chassis corners sweep 0.336 m. Leave room within a
+                # half-cell (0.4 m) for both this arc and the folded arms.
+                if np.linalg.norm(centre - self.robot_position(agent)) < 0.03:
+                    del self._backout[agent]
+                else:
+                    target_position, target_yaw = centre, yaw
+            delta = target_position - self.robot_position(agent)
             dof = self.model.jnt_dofadr[self.joints[agent]]
-            velocity = 3.5 * delta - 0.7 * self.data.qvel[dof : dof + 2]
-            speed = float(np.linalg.norm(velocity))
-            if speed > self.speed:
-                velocity *= self.speed / speed
-            yaw_rate = float(np.clip(3.0 * angle_error(self.yaw_reference[agent], self.robot_yaw(agent)), -3.0, 3.0))
-            self.set_controls(agent, velocity[0], velocity[1], yaw_rate)
+            measured = self.data.qvel[dof : dof + 6]
+            holding = robot["grasped"]
+            speed_limit = 0.12 if base_locked else 0.35 if holding else self.speed
+            yaw_limit = 0.3 if base_locked else 0.8 if holding else 3.0
+            acceleration = 1.0 if holding else 3.2
+            yaw_acceleration = 2.0 if holding else 7.5
 
-    def at_targets(self, state):
-        for agent, player in enumerate(state.players):
-            position_error = np.linalg.norm(self.world_position(player.position) - self.robot_position(agent))
-            dof = self.model.jnt_dofadr[self.joints[agent]]
-            if position_error >= 0.055 or abs(angle_error(self.yaw_reference[agent], self.robot_yaw(agent))) >= 0.06:
-                return False
-            if np.linalg.norm(self.data.qvel[dof : dof + 2]) >= 0.12 or abs(self.data.qvel[dof + 5]) >= 0.20:
-                return False
-        return True
+            # Limit the vector change so diagonal and axial moves share the
+            # same acceleration bound. Filter small corrections near the goal.
+            velocity = 3.5 * delta - 0.7 * measured[:2]
+            speed = float(np.linalg.norm(velocity))
+            if speed > speed_limit:
+                velocity *= speed_limit / speed
+            command = self._drive_velocity[agent]
+            change = velocity - command[:2]
+            command[:2] += change * (dt / max(response_time, np.linalg.norm(change) / acceleration))
+
+            yaw = self.robot_yaw(agent)
+            error = angle_error(target_yaw, yaw)
+            # Keep turning in the same direction near the +/-pi branch cut.
+            if abs(error) > np.pi - 0.06 and command[2] * error < 0:
+                error -= np.copysign(2 * np.pi, error)
+            rate = np.clip(3.0 * error - 0.25 * measured[5], -yaw_limit, yaw_limit)
+            change = rate - command[2]
+            command[2] += change * (dt / max(response_time, abs(change) / yaw_acceleration))
+            # Feed the yaw servo a moving target, so its position term also
+            # ramps up. Compensate for the lower wheel rates under load.
+            lead = 1.35 if holding else 1.0 / 3.0
+            self.set_controls(agent, *command, yaw + lead * command[2])
+
+    def manipulation_ready(self, agent, state):
+        position_error = np.linalg.norm(self.control_position(agent, state) - self.robot_position(agent))
+        dof = self.model.jnt_dofadr[self.joints[agent]]
+        return bool(
+            position_error < 0.05
+            and abs(angle_error(self.yaw_reference[agent], self.robot_yaw(agent))) < 0.24
+            and np.linalg.norm(self.data.qvel[dof : dof + 2]) < 0.35
+        )
+
+    def agent_at_target(self, agent, state):
+        if agent in self._backout:
+            return False
+        position_error = np.linalg.norm(self.control_position(agent, state) - self.robot_position(agent))
+        dof = self.model.jnt_dofadr[self.joints[agent]]
+        return bool(
+            position_error < 0.055
+            and abs(angle_error(self.yaw_reference[agent], self.robot_yaw(agent))) < 0.06
+            and np.linalg.norm(self.data.qvel[dof : dof + 2]) < 0.12
+            and abs(self.data.qvel[dof + 5]) < 0.20
+        )
+
+    def at_targets(self, state, skip_agents=()):
+        return all(
+            self.agent_at_target(agent, state)
+            for agent in range(len(state.players))
+            if agent not in skip_agents
+        )
 
     def tracking_errors(self, state):
         return [
@@ -120,7 +218,7 @@ class MujocoKitchen:
             for agent, player in enumerate(state.players)
         ]
 
-    def set_controls(self, agent, vx, vy, yaw_rate):
+    def set_controls(self, agent, vx, vy, yaw_rate, target_yaw=None):
         robot = f"robot_{'A' if agent == 0 else 'B'}"
         yaw = self.robot_yaw(agent)
         local_vx = np.cos(yaw) * vx + np.sin(yaw) * vy
@@ -138,11 +236,26 @@ class MujocoKitchen:
         joint = self.joints[agent]
         dof = self.model.jnt_dofadr[joint]
         world_vx, world_vy = self.data.qvel[dof : dof + 2]
-        self.data.ctrl[self.actuators[f"{robot}_fx"]] = np.clip(30.0 * (vx - world_vx), -60, 60)
-        self.data.ctrl[self.actuators[f"{robot}_fy"]] = np.clip(30.0 * (vy - world_vy), -60, 60)
-        yaw_error = angle_error(self.yaw_reference[agent], yaw)
+        force_gain = 45.0 if self.manipulation.robots[agent]["grasped"] else 70.0
+        force_limit = 100.0 if self.manipulation.robots[agent]["grasped"] else 160.0
+        self.data.ctrl[self.actuators[f"{robot}_fx"]] = np.clip(
+            force_gain * (vx - world_vx), -force_limit, force_limit
+        )
+        self.data.ctrl[self.actuators[f"{robot}_fy"]] = np.clip(
+            force_gain * (vy - world_vy), -force_limit, force_limit
+        )
+        rotation = self.data.body(robot).xmat.reshape(3, 3)
+        roll = np.arctan2(rotation[2, 1], rotation[2, 2])
+        pitch = np.arctan2(-rotation[2, 0], np.linalg.norm(rotation[2, 1:]))
+        self.data.ctrl[self.actuators[f"{robot}_roll"]] = np.clip(
+            -45.0 * roll - 6.0 * self.data.qvel[dof + 3], -55, 55
+        )
+        self.data.ctrl[self.actuators[f"{robot}_pitch"]] = np.clip(
+            -45.0 * pitch - 6.0 * self.data.qvel[dof + 4], -55, 55
+        )
+        yaw_error = angle_error(self.yaw_reference[agent] if target_yaw is None else target_yaw, yaw)
         self.data.ctrl[self.actuators[f"{robot}_yaw"]] = np.clip(
-            2.0 * (yaw_rate - self.data.qvel[dof + 5]) + yaw_error, -10, 10
+            4.0 * (yaw_rate - self.data.qvel[dof + 5]) + 2.0 * yaw_error, -24, 24
         )
 
     def step(self):
@@ -151,7 +264,12 @@ class MujocoKitchen:
     def render(self, camera="overview"):
         if self.renderer is None:
             raise RuntimeError("Rendering was not enabled")
-        self.renderer.update_scene(self.data, camera=camera)
+        # The overview reads north-up. Keep its flat station labels out of
+        # the opposing product views, where the text would be upside down.
+        options = mujoco.MjvOption()
+        if camera == "overview":
+            options.geomgroup[3] = 1
+        self.renderer.update_scene(self.data, camera=camera, scene_option=options)
         return np.array(self.renderer.render(), copy=True)
 
     def close(self):

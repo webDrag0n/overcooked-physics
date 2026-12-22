@@ -1,4 +1,8 @@
 <mujoco>
-  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.48 0.32 0.19 1" />
-  <geom type="plane" pos="0 0 0.606" size="0.25 0.08 0.001" rgba="1 1 1 1" material="mat_counter" contype="0" conaffinity="0" />
+  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.1 0.1 0.1 0" />
+  <geom type="box" pos="0 0 0.043" material="rubber_black" mass="0" contype="0" conaffinity="0" size="0.370 0.370 0.043" />
+  <geom type="box" pos="0 0 0.316" material="station_recess" mass="0" contype="0" conaffinity="0" size="0.370 0.370 0.236" />
+  <geom type="box" pos="0 0 0.077" material="station_recess" mass="0" contype="0" conaffinity="0" size="0.394 0.394 0.004" />
+  <geom type="mesh" pos="0 0 0" material="station_lacquer" mass="0" contype="0" conaffinity="0" mesh="station_stiles" />
+  <geom type="mesh" pos="0 0 0" material="quartz" mass="0" contype="0" conaffinity="0" mesh="station_slab" />
 </mujoco>

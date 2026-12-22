@@ -7,4 +7,4 @@ render_height: 720
 frame_every: 30
 speed: 1.2
 min_physics_steps_per_action: 30
-max_physics_steps_per_action: 900
+max_physics_steps_per_action: 4000

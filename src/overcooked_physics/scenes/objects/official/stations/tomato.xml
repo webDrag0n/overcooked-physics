@@ -1,5 +1,10 @@
 <mujoco>
-  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.48 0.32 0.19 1" />
+  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.1 0.1 0.1 0" />
+  <geom type="box" pos="0 0 0.043" material="rubber_black" mass="0" contype="0" conaffinity="0" size="0.370 0.370 0.043" />
+  <geom type="box" pos="0 0 0.316" material="station_recess" mass="0" contype="0" conaffinity="0" size="0.370 0.370 0.236" />
+  <geom type="box" pos="0 0 0.077" material="station_recess" mass="0" contype="0" conaffinity="0" size="0.394 0.394 0.004" />
+  <geom type="mesh" pos="0 0 0" material="station_lacquer" mass="0" contype="0" conaffinity="0" mesh="station_stiles" />
+  <geom type="mesh" pos="0 0 0" material="quartz" mass="0" contype="0" conaffinity="0" mesh="station_slab" />
   <include file="../items/tomato.xml" />
-  <geom type="plane" pos="0 -0.22 0.608" size="0.27 0.08 0.001" rgba="1 1 1 1" material="mat_tomato" contype="0" conaffinity="0" />
+  <geom type="plane" material="mat_tomato" pos="0 0.344 0.602" mass="0" conaffinity="0" contype="0" group="3" size="0.176 0.038 0.001" />
 </mujoco>

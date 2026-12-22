@@ -1,46 +1,32 @@
 # Overcooked-Physics
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/webDrag0n/overcooked-physics)
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/)
 [![Official MDP](https://img.shields.io/badge/official%20MDP-pinned-success.svg)](https://github.com/HumanCompatibleAI/overcooked_ai/tree/739950a079cdaed5a44fcc662efc40244c205d06)
 [![MuJoCo 3.x](https://img.shields.io/badge/MuJoCo-3.1%2B-orange.svg)](https://mujoco.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**The official Overcooked MDP, executed by two physical mecanum robots in composable MuJoCo kitchens.**
+**The official Overcooked MDP, executed by two wheeled humanoid robots with physically actuated dual arms in MuJoCo kitchens.**
 
-The benchmark delegates game rules, rewards, layouts, collision resolution, cooking, and termination to a pinned [`overcooked_ai`](https://github.com/HumanCompatibleAI/overcooked_ai) implementation. MuJoCo executes the resulting joint actions with rigid-body robots and records every physics transition. It is a standalone package and does not require the DPT-Agent repository, Robosuite, or a robotic arm.
-
-<p align="center">
-  <img src="docs/images/kitchen_overview.png" alt="Two mecanum robots in the official cramped-room kitchen" width="800">
-</p>
-
-[Installation](#installation) · [Quickstart](#quickstart) · [Official rules](#official-rules) · [Physics execution](#physics-execution) · [Scene library](#scene-library) · [Trajectory format](#trajectory-format) · [Replay](#replay) · [Limitations](#limitations)
-
-## Demonstration
-
-The scripted policy collects three onions, places them in a pot, explicitly starts cooking, waits 20 official MDP steps, collects a dish, picks up the soup, and delivers it. Further orders continue until the 400-step horizon.
+The benchmark delegates game rules, recipes, rewards, cooking and termination to a pinned [`overcooked_ai`](https://github.com/HumanCompatibleAI/overcooked_ai) implementation. MuJoCo simulates mecanum wheels, dual arms, five-finger hands and free objects. The benchmark focuses on planning. Low-level skills use the scene’s object poses to grasp ingredients, ladle soup and pass bowls through the serving window. High-level JSON skills can be selected directly by LLM, HTN or other symbolic planners.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Official onion soup preparation and delivery" width="800">
+  <img src="docs/images/kitchen_showcase.png" alt="Offline render of the two robot models in the staged kitchen" width="800">
 </p>
 
 <p align="center">
-  <a href="docs/images/task_stages.png">View the ten task stages</a> ·
-  <a href="docs/images/demo.gif">Open the full-resolution GIF</a>
+  <img src="docs/images/controlled_pickup.webp" alt="Robot B wraps its fingers around an onion and lifts it out of a crate" width="800">
 </p>
 
-## What is and is not reproduced
+<p align="center">
+  <img src="docs/images/ladle_service.webp" alt="Robot A holds a dish, scoops soup with the other hand and delivers the bowl through the hatch" width="800">
+</p>
 
-- **MDP-compatible:** the original six actions, terrain, player orientation, single held object, dispensers, counters, pots, recipes, sparse rewards, shaped-reward events, observation encodings, and time limits come directly from the official package.
-- **Physically simulated:** two free rigid-body chassis, four driven wheel axles and eight passive rollers per wheel, wheel-floor contacts, and chassis force/torque assistance.
-- **Not simulated:** thermodynamics, chemical cooking, contact-rich arm manipulation, or learned cooperation. Logical items map to independent rigid bodies in framed cargo boxes, on counters, and inside pots with physical rims; pickup and placement remain discrete interactions.
-- **Not a second rule engine:** there are no custom burger, garbage-cleanup, assembly-score, distance-reward, or early-delivery-termination branches.
-
-The exact upstream revision is [`739950a079cdaed5a44fcc662efc40244c205d06`](https://github.com/HumanCompatibleAI/overcooked_ai/tree/739950a079cdaed5a44fcc662efc40244c205d06), exported as `OFFICIAL_REVISION` and stored in every result.
+The first image shows a staged, ray-traced kitchen. Both clips use MuJoCo frames at simulation speed. The serving clip starts with cooked soup and cuts from ladling to the serving window, skipping navigation. See the [motion controller and measurements](docs/motion_control.md) or the [live camera view, asset credits and GLB export guide](docs/visual_assets.md).
 
 ## Installation
 
-The pinned official package requires **Python 3.10**, so this package also requires Python 3.10 rather than newer Python versions. Git is required for the pinned VCS dependency.
+The pinned official package requires **Python 3.10**. Git is required for the pinned VCS dependency.
 
 ```bash
 git clone https://github.com/webDrag0n/overcooked-physics.git
@@ -55,118 +41,76 @@ For headless rendering on Linux:
 export MUJOCO_GL=egl
 ```
 
-Dependencies are declared in [`pyproject.toml`](pyproject.toml). NumPy and OpenCV are constrained to mutually compatible versions required by the official package.
-
 ## Quickstart
 
-Run a full 400-step benchmark episode with complete trajectory recording:
+Run the symbolic skill policy, which chooses the same kind of JSON commands that an LLM or HTN planner can emit:
 
 ```bash
-.venv/bin/python examples/run_benchmark.py \
-  --seeds 0 \
-  --output-dir results/benchmark/scripted \
+.venv/bin/python examples/run_kitchen.py \
+  --policy symbolic --no-render \
+  --output-dir results/symbolic_demo \
   --allow-overwrite
 ```
 
-Run and render an episode:
+Run the original low-level official-action policy:
 
 ```bash
-MUJOCO_GL=egl .venv/bin/python examples/run_kitchen.py \
+.venv/bin/python examples/run_kitchen.py \
+  --policy scripted --no-render \
   --output-dir results/official_demo \
   --allow-overwrite
 ```
 
-For a shorter debugging run, impose an external cap without changing the configured environment horizon:
+For a shorter run, impose an external cap without changing the configured environment horizon:
 
 ```bash
 .venv/bin/python examples/run_kitchen.py \
-  --max-steps 80 --no-render \
-  --output-dir results/checks/official_80 \
+  --policy symbolic --max-steps 35 --no-render \
+  --output-dir results/checks/symbolic_35 \
   --allow-overwrite
 ```
 
-Generate the overview and ten-stage demonstration through the first delivery:
+A high-level macro is atomic at the policy-call boundary. It can consume several official decisions while it navigates and manipulates, so an external step cap is checked between macro calls.
 
-```bash
-MUJOCO_GL=egl .venv/bin/python examples/render_kitchen.py \
-  --output-dir results/official_renders \
-  --allow-overwrite
-```
+## Planner API
 
-The rendering utility stops after the first delivery only to produce figures. The benchmark itself does not stop at delivery.
-
-## Official rules
-
-Defaults are inherited from the official layout and MDP rather than duplicated in the physics code.
-
-| Setting | Default behavior |
-| --- | --- |
-| Joint actions | `NORTH`, `SOUTH`, `EAST`, `WEST`, `STAY`, `INTERACT` |
-| Interaction | Adjacent grid cell in the player's facing direction |
-| Ingredients | Onion and tomato; the default `cramped_room` orders three-onion soup |
-| Pot capacity | At most three ingredients |
-| Holding | One object; another ingredient or dish cannot be collected while occupied |
-| Cooking start | Empty-hand `INTERACT` at a cookable pot in the default new dynamics |
-| Cooking time | **20 MDP steps** |
-| Soup pickup | A dish is required |
-| Delivery reward | **20 sparse reward** for the default recipe |
-| Bonus orders | Official `order_bonus=2` multiplier |
-| Default shaping | Pot placement **3**, dish pickup **3**, soup pickup **5** |
-| Environment horizon | **400 MDP steps** |
-| Delivery termination | None; the episode continues to the horizon |
-
-The returned `score` is cumulative **sparse reward only**. Shaping is retained separately in `info["shaped_reward"]`, `info["official_info"]`, and `score_breakdown`; it is not silently added to the delivery score. There is no per-physics-step penalty.
-
-To select another official dynamics variant:
-
-```bash
-.venv/bin/python examples/run_kitchen.py \
-  --old-dynamics --no-render \
-  --output-dir results/old_dynamics \
-  --allow-overwrite
-```
-
-Or pass official MDP overrides explicitly:
+### High-level skills
 
 ```python
 from overcooked_physics import OvercookedPhysicsEnv
 
-env = OvercookedPhysicsEnv(
-    layout_name="cramped_room",
-    mdp_params={"old_dynamics": True},
-)
+env = OvercookedPhysicsEnv(layout_name="cramped_room")
+observation = env.reset()
+
+observation, score, done, info = env.step({
+    0: {"action": "pickup", "target": "onion"},
+    1: {"action": "wait"},
+})
+print(info["skill_results"])
+
+observation, score, done, info = env.step({
+    0: {"action": "place", "target": "pot"},
+    1: {"action": "wait"},
+})
 ```
 
-Changing these overrides creates a non-default experiment; it should not be compared with the default 20-step/20-reward configuration without reporting the changes.
+Available commands:
 
-## Physics execution
+| Command | Target | Physical execution |
+| --- | --- | --- |
+| `move_to` | Station name or `[x, y]` | Official motion planning with occupancy-aware BFS fallback, followed by closed-loop chassis navigation |
+| `pickup` | `onion`, `tomato`, `dish`, `counter`, or grid position | Navigate, stage arm, descend, shape fingers, attach at the measured grasp pose and verify lift |
+| `place` | `counter`, `pot`, `serve`, or grid position | Navigate, approach, lower or position above a container, open the hand, release and retreat |
+| `interact` | Station name or grid position | Select the context-appropriate pickup, placement, ladling, cooking or window delivery skill |
+| `wait` | None | Hold for one official decision |
 
-One call to `OvercookedPhysicsEnv.step()` consumes exactly one official joint action. The official MDP first computes the discrete successor. The physical controller then drives each chassis toward its new grid center and facing direction using MuJoCo dynamics.
+`pickup`, `place` and targeted `interact` automatically navigate to an adjacent cell facing the station. Joint skill commands execute as agent-index-ordered atomic macros. `env.action_spec()` returns the machine-readable action schema.
 
-- `state.t` and `steps` count official MDP decisions.
-- `physics_step` and `physics_steps` count MuJoCo integration steps.
-- The default `dt` is 0.002 seconds; physical execution has a minimum of 30 and a maximum of 900 integration steps per joint action.
-- Completion requires grid-position, orientation, and velocity tolerances. Failure to settle within the physical budget is recorded as tracking error; it never changes the official state or reward.
-- Chassis positions are written only when placing the initial state at reset, not to move robots between grid cells during an action.
-- Labels and hidden decorative visuals have collision disabled. Wheels, chassis, cargo walls, pot rims, and physical items participate in collisions.
-- Item bodies are created or moved once at a discrete interaction. Their subsequent motion is simulated; held items are not attached to the chassis or teleported every frame.
+Manipulation results include `success`, `status`, `failure_reason`, `phase` and `physics_ticks`. A successful pickup sets `grasp_verified`. For ladling and delivery, `scoop`, `pour` and `handoff` report progress from 0 to 1. A failed interaction executes official `STAY`.
 
-This separation is intentional: **20 cooking steps means 20 official decisions, not 20 physics ticks or a fixed wall-clock duration.**
+### Low-level official actions
 
-### Physical item integrity
-
-Each active held, counter, or pot item has an independent free joint, mass, inertia, and collision geometry. The cargo bed has a bottom plate and four solid walls and carries one item, matching the official single-held-object rule. Pot rims retain ingredients physically. Static dispenser icons represent the official infinite sources, not finite stock counts.
-
-- `ItemPhysics` maps official held/counter/pot entries to physical bodies without duplicating visual-only inventory.
-- Inactive bodies are hidden below the scene with gravity compensation. Collision is enabled from model compilation rather than toggled while the simulation is running.
-- `physical_held` in each observation is derived from actual rigid-body assignments. `physical_lost_items` counts objects that escaped their cargo or station.
-- A drop outside the cargo footprint, below the chassis, or outside a station is recorded with the actual body position. The corresponding logical item is removed, the physical body remains in the world, and the episode ends with `termination_reason=physical_drop` and `terminated=true`.
-- `success` requires both at least one delivery and no physical item loss. A delivery cannot continue after a dropped item has been detected.
-- Official Overcooked has no floor-scattered-item state. Fail-fast physical termination is therefore a safety mechanism, not a new official action or reward rule; the pure `OfficialOvercookedEnv` is unchanged.
-
-The trajectory stores physical inventory, drop events, and every item body's `qpos/qvel`, allowing both logical accounting and rigid-body replay to be checked.
-
-### Python API
+The original interface remains available:
 
 ```python
 from overcooked_ai_py.mdp.actions import Action, Direction
@@ -178,26 +122,68 @@ observation, score, done, info = env.step({
     0: Direction.NORTH,
     1: Action.INTERACT,
 })
-print(observation[0]["lossless"].shape, score, info["reward"], done)
-env.close()
 ```
 
-`observation[i]["state"]` is the official `OvercookedState.to_dict()`. `observation[i]["lossless"]` is the official lossless encoding. `env.featurize_state()` exposes the official player-centric feature vectors. `observation[i]["physics_position"]` is additional continuous state and is not substituted for the grid observation.
+`INTERACT` now runs the physical manipulation state machine. The official successor is predicted for planning, but the interaction is committed only after its physical skill succeeds.
 
-For grid-only training without a physical scene:
+### Observations
 
-```python
-from overcooked_physics import OfficialOvercookedEnv
+`observation[i]["state"]` and `observation[i]["lossless"]` are the official representations. Additional fields include:
 
-env = OfficialOvercookedEnv(layout_name="cramped_room")
-observation = env.reset()
-```
+- `physics_position`: continuous chassis position;
+- `physical_held`: object associated with the actual grasped rigid body;
+- `physical_lost_items` and `physical_failure`: physical integrity status;
+- `robot` includes measured head, arm and finger angles in radians, grip position, the current and last skill results and the grasp constraint state.
 
-A custom policy implements `action(agent_idx, observation)`. A policy can additionally implement `joint_action(observation)` for coordinated joint decisions, as the included `KitchenPolicy` does with the official `JointMotionPlanner`. `StayPolicy` is a zero-delivery control.
+`env.featurize_state()` exposes the official player-centric features. `SymbolicKitchenPolicy` is a rule-planner baseline emitting high-level skills, including yielding when another robot blocks the only approach cell; `KitchenPolicy` emits official low-level actions; `StayPolicy` is the zero-delivery control.
+
+## Official rules
+
+Defaults are inherited from the official layout and MDP.
+
+| Setting | Default behavior |
+| --- | --- |
+| Low-level actions | `NORTH`, `SOUTH`, `EAST`, `WEST`, `STAY`, `INTERACT` |
+| Interaction target | Adjacent grid cell in the player's facing direction |
+| Ingredients | Onion and tomato; default `cramped_room` orders three-onion soup |
+| Pot capacity | Three ingredients |
+| Holding | One object |
+| Cooking start | Empty-hand interaction at a cookable pot in the default new dynamics |
+| Cooking time | **20 official decisions** |
+| Soup pickup | A dish is required |
+| Delivery reward | **20 sparse reward** for the default recipe |
+| Environment horizon | **400 official decisions** |
+| Delivery termination | None |
+
+The returned `score` is cumulative sparse reward. Shaping remains separate in `info["shaped_reward"]`, `info["official_info"]` and `score_breakdown`.
+
+The exact upstream revision is [`739950a079cdaed5a44fcc662efc40244c205d06`](https://github.com/HumanCompatibleAI/overcooked_ai/tree/739950a079cdaed5a44fcc662efc40244c205d06), exported as `OFFICIAL_REVISION` and stored in every result.
+
+## Physical execution
+
+Each robot has a four-wheel mecanum chassis, a head that turns and tilts, two seven-axis arms and five-finger hands with 16 actuators per hand, including thumb opposition. The rounded white body, small eyes and coloured caps draw on [Sunday’s Memo](https://www.sunday.ai/). The joints, dimensions and motion limits were designed for this kitchen.
+
+The elbows rest below and slightly behind the shoulders. During a reach, the solver keeps the elbows low and moves them outward as a hand crosses the chest. Each elbow has a fork with room for the forearm to rotate between its two sides. The elbow bends from 5° to 130°. Planned reaches keep a further 4° clear of either stop. See the [joint limits, clearance tests and motion measurements](docs/motion_control.md).
+
+The chassis ramps translation and yaw commands, with lower speed and acceleration limits while carrying. Wheel commands work alongside chassis force and yaw assistance and active roll and pitch stabilization. The arms use quintic trajectories, analytical inverse kinematics, joint damping, bias torque compensation and command rate limits. The head turns toward the active work area.
+
+### Grasping and pouring
+
+1. The right hand approaches an ingredient from above or pinches the rim of a dish. The simulator provides the item pose and identity directly. No camera input is required.
+2. After the fingers reach the requested posture and the grasp point is within 28 mm of its target, a MuJoCo weld preserves the current hand-to-object transform. Pickup completes after a measured lift of at least 9 cm and a stable carry pose.
+3. Opening the fingers releases the constraint. Items retain mass, inertia and collision geometry. Ingredients fall into an open part of the pot under gravity. The hand retracts above the rim before the base turns away. The index finger operates the stove control.
+4. With an empty dish and a ready pot, the right hand supports the dish while the left hand takes the ladle from its hip clip. The ladle dips below the surface, clears the rim and tips over the dish. The same dish body becomes a loaded bowl after the transfer and return stroke.
+5. The robot sets the soup on the pass and withdraws its hand. The bowl slides through the open hatch to a collection point. The MDP awards delivery after the handoff.
+
+`robot.hand_gestures` and `robot.finger_joint_positions` expose the command and measured angles per hand. Finger order follows [HAND_JOINTS](src/overcooked_physics/models/hand_model.py). The controller reports `grasp_mode="scene_assisted"`. Fingers and the ladle have no collision response. The wrist drives a kinematic ladle, and animated surfaces, bubbles, garnish and a pouring stream visualize the transfer. The shelf guides the released bowl through the window.
+
+The default integration step is 0.002 s, with 30 minimum and 4000 maximum physics steps per low-level action. `physics_step` counts integration steps; `state.t` counts official decisions. Cooking time remains measured in official decisions.
+
+A dropped object outside its valid grasp or station region is recorded with its actual position and ends the episode with `termination_reason=physical_drop`. Official Overcooked has no resumable floor-item state, so this is a fail-fast physical safety rule.
 
 ## Scene library
 
-Five standard layouts have matching 3D scenes:
+Five official layouts have matching 3D scenes:
 
 - `cramped_room`
 - `asymmetric_advantages`
@@ -205,170 +191,67 @@ Five standard layouts have matching 3D scenes:
 - `forced_coordination`
 - `counter_circuit`
 
-Select one with `--layout NAME`. The pure `OfficialOvercookedEnv` can instantiate other layouts provided by the upstream package; a matching MJCF is required before using them with `OvercookedPhysicsEnv`.
+Select one with `--layout NAME`. Scene modules are under `src/overcooked_physics/scenes/objects/official/`:
 
 ```text
-src/overcooked_physics/scenes/
-├── official_<layout>.xml          # official terrain coordinates and scene composition
-├── assets/labels/                # station, robot, and color-guide textures
-└── objects/official/
-    ├── environment/assets.xml    # materials and texture declarations
-    ├── stations/                 # counter, onion, tomato, pot, dish, and serving tiles
-    ├── items/                    # independent onion, tomato, dish, and soup geometry
-    │   └── physical/             # independent rigid bodies for actual inventory
-    └── robots/                   # framed cargo bodies, actuators, and contacts per robot
+environment/       materials and textures
+stations/          counters, dispensers, pots and service windows
+items/             textured dispenser stock and independent physical items
+robots/            wheeled humanoid bodies, arm and finger actuators, palm and finger geometry
 ```
 
-The root XML contains `<include>` directives for reusable modules. Because MuJoCo rejects including the same file at multiple stations, `scene_assets.load_mujoco_model()` recursively expands includes before compilation and loads binary assets explicitly. The original modules and their hashes are still retained in trajectory scene bundles.
-
-To regenerate all five scenes and label textures:
+Regenerate all scenes and labels from the included assets:
 
 ```bash
 .venv/bin/python tools/generate_kitchen_labels.py
 .venv/bin/python tools/build_official_scenes.py
 ```
 
-To export a flattened scene:
+`scene_assets.load_mujoco_model()` recursively expands MJCF includes and loads binary assets. The scene uses official `(x, y)` grid coordinates, with north decreasing grid `y`.
 
-```python
-from overcooked_physics.scene_assets import flatten_scene_xml
+## Recording and replay
 
-xml = flatten_scene_xml("src/overcooked_physics/scenes/official_cramped_room.xml")
+```bash
+.venv/bin/python examples/run_benchmark.py \
+  --seeds 0 --output-dir results/benchmark/symbolic --allow-overwrite
 ```
 
-The scene uses the official `(x, y)` grid, with north decreasing grid `y`. Keep the MDP layout and MJCF stations consistent when adding a scene.
+Every physics transition records:
 
-## Benchmark outputs
+- `policy_actions`: planner-level official or high-level JSON commands;
+- `actions`: actual low-level joint action executed by the physics bridge;
+- official and physical observations, skill state, rewards and failures;
+- robot and item `qpos`, `qvel`, `ctrl`, `eq_active` and `eq_data`, plus ladle `mocap_pos` and `mocap_quat`.
 
-```text
-results/benchmark/scripted/
-├── summary.json
-├── episodes.csv
-└── episodes/
-    └── seed_0/
-        ├── result.json
-        ├── trajectory.jsonl.gz
-        ├── scene.xml
-        ├── objects/
-        └── assets/
-```
+Recording schema 4.0 includes the seven-axis arms and two neck joints. `robot.head_joint_positions` reports yaw and pitch in radians. Replay checks both ladles’ positions and orientations as well as the joint state. Older recordings require their matching controller, schema and scene.
 
-Each result contains the resolved official and physics configurations, upstream revision, package versions, policy source hash, scene hashes, deliveries, sparse and shaped rewards, milestones, path length, tracking error, `dropped_items`, detailed `physical_failures`, and wall time.
-
-The seed is an episode/policy identifier. The default scene and official start state are deterministic; it is not a claim of randomized layouts.
-
-### Trajectory schema 2.0
-
-Every physics integration step has one JSON record in the gzip stream:
-
-| Fields | Contents |
-| --- | --- |
-| `step`, `mdp_step` | Zero-based physics transition and corresponding official decision |
-| `observation`, `next_observation` | Official grid state and lossless encoding, physical robot positions, `physical_held`, and `physical_lost_items` |
-| `actions`, `policy_actions`, `new_actions` | Official joint action and the boundary where it was requested |
-| `official_info` | Official per-agent sparse/shaped rewards and event information at the MDP boundary |
-| `reward`, `score` | Sparse reward at the boundary and cumulative sparse score |
-| `state`, `orders` | Official state, physical inventory, tracking error, drop events, and order status |
-| `physics` | Post-step robot and item-body `qpos`, `qvel`, and `ctrl` |
-| `done`, `terminated`, `truncated` | Horizon, external-cap, and physical-failure semantics |
-
-An MDP reward is attached to the first physics record of that joint action, so rewards sum to the sparse score without dividing reward by integration steps. The remaining physics records have zero incremental reward.
-
-`success` requires at least one delivery and no physical item loss. It is an evaluation metric, not an official terminal state. `terminated=true` marks a physical drop failure; the standard horizon remains a time-limit truncation. `--max-steps` is an external evaluation cap and does not rewrite `horizon`.
-
-Read records without loading the entire trajectory into memory:
-
-```python
-from overcooked_physics import read_records
-
-records = read_records("results/benchmark/scripted/episodes/seed_0/trajectory.jsonl.gz")
-header = next(records)
-for record in records:
-    if record["record_type"] == "transition":
-        print(record["step"], record["mdp_step"], record["reward"])
-```
-
-## Replay
+Replay reconstructs the official MDP and recorded scene, then validates transitions and physical state:
 
 ```bash
 MUJOCO_GL=egl .venv/bin/python examples/replay_trajectory.py \
-  results/benchmark/scripted/episodes/seed_0/trajectory.jsonl.gz \
+  results/benchmark/symbolic/episodes/seed_0/trajectory.jsonl.gz \
   --output-dir results/replay/seed_0
 ```
 
-Replay reconstructs the pinned official MDP and the recorded scene bundle, then checks initial state, official joint transitions, every robot and item `qpos/qvel/ctrl`, observation chains, physical inventory and drop events, official event information, sparse score deltas, and both physical-failure and time-limit flags. `--max-steps N` validates a **physics-step** prefix. The default absolute tolerance is `1e-9`; bitwise reproducibility across different MuJoCo versions or hardware is not assumed.
-
-Schema 2.0 is required; old custom-beef recordings are not accepted as OfficialSoup-v1 results.
-
 ## Validation
 
-The following are deterministic functional runs with the scripted policy, not learned-policy or statistical results. Sparse score and shaping are reported separately.
+Run `.venv/bin/python -m unittest discover -s tests -v` to check all five scenes, cabinet and window placement, arm and finger limits, simultaneous pickups, release and regrasp, soup transfer and delivery. The tests sweep both elbows in 1° increments and measure the arm housings throughout a complete serving route. The serving tests start with a ready pot, check the scoop and handoff against measured poses, and interrupt both actions to verify recovery without double scoring.
 
-| Run | MDP steps | Deliveries | Sparse score | Shaping | Physics steps | Dropped items | Maximum tracking error |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| External 80-step cap | 80 | 2 | 40 | 34 | 38,985 | 0 | 0.150 m |
-| Full official horizon | 400 | 3 | 60 | 59 | 68,478 | 0 | 0.385 m |
+A run of the symbolic policy from the default `cramped_room` reset completed two deliveries in 93 official decisions and 134,082 physics steps. The two ladle actions used 3,603 and 3,561 of the 4,000 steps available per interaction. The sparse score was 40, with 34 shaped reward and no dropped items. The planner retried blocked routes and interactions while waiting for soup to finish.
 
-All 38,985 recorded physics transitions replayed completely: robot and item `qpos`, `qvel`, `ctrl`, sparse reward, and cumulative score had zero maximum absolute error at tolerance `1e-9`. The 400-step run ended with `termination_reason=horizon`, not early delivery termination. A five-step `StayPolicy` control produced zero deliveries and zero sparse/shaped reward.
+Across that run, the 28 arm joints stayed at least 3.91° inside their limits. MuJoCo registered no contacts on either robot’s shoulder, upper arm, elbow, forearm or wrist collision shapes. The [geometry tests](docs/motion_control.md#measured-clearance) check adjacent arm housings separately. These results describe one deterministic run.
 
-A separate fault-injection run moved one held onion outside the cargo box. Both official and physical inventories then reported no held onion, `lost_items=1`, and `termination_reason=physical_drop`. Its 1,304 recorded physics transitions also replayed with zero maximum absolute error.
-
-Additional checks covered:
-
-- 400 randomized joint transitions against the directly instantiated official environment, including state, sparse reward, shaped reward, termination, and lossless observations;
-- ingredient limits, manual cooking start, the 20-step boundary, dish-only soup pickup, 20-point delivery, non-terminal delivery, custom horizons, and old dynamics;
-- all five MJCF layouts, official 96-dimensional feature encodings, dependency integrity, and wheel installation followed by a real joint action;
-- actual item/cargo contacts, complete delivery accounting, injected-drop accounting and reset, and a 39-frame rendered GIF with ten-stage visual inspection.
-
-The full-horizon maximum physical tracking error is **0.385 m**. This is a continuous-control limitation, not an MDP rule or replay mismatch; the current controller must not be presented as centimeter-accurate grid execution. Raw result paths are `results/physical_items_benchmark/`, `results/checks/physical_items_80/`, and `results/checks/physical_drop/`.
-
-## Project layout
-
-```text
-overcooked_physics/
-├── config/                     # official and physical execution defaults
-├── docs/images/                # rendered overview, stages, and GIF
-├── examples/                   # benchmark, demo, rendering, and replay CLIs
-├── tools/                      # scene and label generators
-├── src/overcooked_physics/
-│   ├── official.py             # official MDP adapter; no alternate game rules
-│   ├── api.py                  # joint-action to physical execution bridge
-│   ├── policy.py               # scripted baseline using official joint planning
-│   ├── physics.py              # MuJoCo dynamics and mecanum control
-│   ├── items.py                # independent item rigid bodies and drop accounting
-│   ├── geometry.py             # official grid-to-world mapping
-│   ├── benchmark.py            # episode and multi-seed runners
-│   ├── recording.py            # streaming schema 2.0 records and integrity
-│   ├── metrics.py              # delivery, motion, and tracking metrics
-│   ├── replay.py               # deterministic physics and MDP validation
-│   ├── scene_assets.py         # include expansion, bundles, and asset hashes
-│   └── scenes/                 # layouts and independent object XML modules
-├── LICENSE
-├── MANIFEST.in
-├── pyproject.toml
-└── README.md
-```
+A separate five-decision recording of the two robots picking up onions replayed all 6,337 physics steps with zero maximum error in the checked state, controls, welds, ladle poses, reward and score.
 
 ## Limitations
 
-- The official grid transition is authoritative; continuous robots track that transition. Physical collision or tracking failure does not rewrite the grid result and is reported separately.
-- This is not a wheel-torque-only vehicle: the chassis controller includes force/torque assistance and attitude feedback.
-- Pickup, placement, and delivery are official discrete interactions that move independent rigid bodies once; this is not contact-rich robotic-arm grasp planning. Physical drops terminate the episode rather than creating a resumable floor-item MDP.
-- The scripted policy is a functional baseline, not an optimal multi-agent planner. The five scenes do not imply equally strong scripted performance on every layout.
-- Exact replay is guaranteed only for the recorded software/hardware environment; cross-version determinism requires separate verification.
-
-## Contributing
-
-Issues and focused pull requests are welcome. When changing behavior:
-
-1. Do not introduce a second implementation of official game rules or mix physical time into MDP time.
-2. Pin and report upstream revisions and all non-default MDP parameters.
-3. Validate all five scene bundles and exercise an actual soup delivery.
-4. Record complete transitions and replay them before launching a long experiment.
-5. Do not discard failed episodes or replace raw records with aggregate-only summaries.
+- Official grid navigation remains authoritative; continuous tracking error is reported separately. Physical manipulation gates the corresponding official interaction.
+- Chassis control includes force/torque assistance and active attitude stabilization; it is not wheel-torque-only control.
+- The benchmark uses privileged scene poses and assisted grasping. It does not evaluate visual perception, fingertip friction, fluid dynamics or spillage.
+- Joint high-level macros execute sequentially in agent index order. Low-level joint actions can drive both robots simultaneously.
+- Physical drops terminate the episode rather than creating a floor-item MDP.
+- Exact replay is guaranteed only for the recorded software and hardware environment.
 
 ## License and acknowledgements
 
-Overcooked-Physics is released under the [MIT License](LICENSE).
-
-Built with [MuJoCo](https://mujoco.org/). All official Overcooked game semantics are provided by the pinned [HumanCompatibleAI/overcooked_ai](https://github.com/HumanCompatibleAI/overcooked_ai) package. The mobile-robot physics, composable scenes, trajectory recording, and replay layer are implemented in this repository.
+Overcooked-Physics is released under the [MIT License](LICENSE). The [third-party textures and onion model](docs/visual_assets.md#asset-sources) are CC0. Built with [MuJoCo](https://mujoco.org/) and the pinned [HumanCompatibleAI/overcooked_ai](https://github.com/HumanCompatibleAI/overcooked_ai) package.

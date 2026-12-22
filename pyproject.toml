@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "overcooked-physics"
-version = "1.1.0"
-description = "Official Overcooked MDP with physical mecanum robots, complete trajectories, and deterministic replay"
+version = "1.2.0"
+description = "Official Overcooked MDP with wheeled humanoid dual-arm manipulation, symbolic skills, and deterministic replay"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.10,<3.11"
@@ -43,5 +43,6 @@ overcooked_physics = [
   "scenes/objects/*/*/*.xml",
   "scenes/objects/*/*/*/*.xml",
   "scenes/assets/*/*.png",
+  "scenes/assets/*/*.obj",
   "scenes/assets/*/*/*.png",
 ]

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from overcooked_physics import KitchenPolicy, StayPolicy, run_episode
+from overcooked_physics import KitchenPolicy, StayPolicy, SymbolicKitchenPolicy, run_episode
 
 
 def main():
@@ -15,7 +15,7 @@ def main():
     parser.add_argument("--layout")
     parser.add_argument("--old-dynamics", action="store_true")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--policy", choices=["scripted", "stay"], default="scripted")
+    parser.add_argument("--policy", choices=["scripted", "symbolic", "stay"], default="scripted")
     parser.add_argument("--no-render", action="store_true")
     parser.add_argument("--no-trajectory", action="store_true")
     parser.add_argument("--max-steps", type=int, help="External MDP-step cap, not the environment horizon")
@@ -30,7 +30,12 @@ def main():
     if args.old_dynamics:
         config.setdefault("mdp_params", {})["old_dynamics"] = True
     config["render"] = not args.no_render
-    policy = StayPolicy() if args.policy == "stay" else KitchenPolicy()
+    if args.policy == "stay":
+        policy = StayPolicy()
+    elif args.policy == "symbolic":
+        policy = SymbolicKitchenPolicy()
+    else:
+        policy = KitchenPolicy()
     result = run_episode(
         policy,
         args.output_dir,

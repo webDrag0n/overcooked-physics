@@ -1,26 +1,139 @@
 <mujoco>
   <asset>
-    <texture name="official_floor_texture" type="2d" builtin="checker" rgb1="0.91 0.89 0.82" rgb2="0.72 0.78 0.77" width="256" height="256" />
-    <material name="official_floor" texture="official_floor_texture" texrepeat="5 5" />
+    <texture name="studio" type="skybox" builtin="gradient" width="256" height="1536" rgb1=".23 .29 .35" rgb2=".095 .135 .18" />
+    <texture name="oak_map" type="2d" file="assets/finishes/oak.png" />
+    <material name="oak" texture="oak_map" rgba="1 1 1 1" specular="0.19" shininess=".39" />
+    <texture name="quartz_map" type="2d" file="assets/finishes/Marble005.png" />
+    <material name="quartz" texture="quartz_map" rgba=".91 .895 .86 1" specular="0.23" shininess=".39" />
+    <texture name="steel_brushed_map" type="2d" file="assets/finishes/steel.png" />
+    <material name="steel_brushed" texture="steel_brushed_map" rgba="1 1 1 1" specular="0.72" shininess=".39" />
+    <texture name="rubber_black_map" type="2d" file="assets/finishes/rubber_tiles.png" />
+    <material name="rubber_black" texture="rubber_black_map" rgba=".85 .93 1 1" specular="0.11" shininess=".39" />
+    <texture name="official_floor_map" type="2d" file="assets/finishes/interior_tiles.png" />
+    <material name="official_floor" texture="official_floor_map" rgba=".97 .98 1 1" specular="0.1" shininess=".39" texrepeat="0.91 0.91" texuniform="true" />
+    <texture name="backsplash_map" type="2d" file="assets/finishes/Tiles136A.png" />
+    <material name="backsplash" texture="backsplash_map" rgba=".85 .98 .97 1" specular="0.15" shininess=".39" texrepeat="0.97 0.97" texuniform="true" />
+    <material name="trim" rgba=".10 .19 .21 1" specular="0.2" shininess=".42" />
+    <material name="ivory" rgba=".94 .88 .73 1" specular="0.37" shininess=".42" />
+    <material name="copper" rgba=".74 .34 .14 1" specular="0.66" shininess=".42" />
+    <material name="olive" rgba=".19 .27 .06 1" specular="0.69" shininess=".42" />
+    <material name="amber" rgba=".58 .25 .03 1" specular="0.65" shininess=".42" />
+    <material name="terracotta" rgba=".73 .33 .20 1" specular="0.12" shininess=".42" />
+    <material name="glaze" rgba=".07 .37 .36 1" specular="0.37" shininess=".42" />
+    <material name="basil" rgba=".21 .49 .11 1" specular="0.14" shininess=".42" />
+    <material name="mint" rgba=".38 .61 .14 1" specular="0.15" shininess=".42" />
+    <material name="frosted_glass" rgba=".78 .91 .98 1" emission=".42" />
+    <material name="warm_glass" rgba="1 .75 .42 1" emission=".78" />
+    <material name="apricot" rgba=".91 .69 .43 1" emission=".35" />
+    <mesh name="station_shade" file="assets/stations/shade.obj" />
+    <mesh name="station_pitcher" file="assets/stations/pitcher.obj" />
+    <mesh name="station_planter" file="assets/stations/planter.obj" />
+    <mesh name="station_bowl" file="assets/stations/bowl.obj" />
+    <mesh name="station_skillet" file="assets/stations/skillet.obj" />
+    <mesh name="station_canister" file="assets/stations/canister.obj" />
+    <mesh name="station_grinder" file="assets/stations/grinder.obj" />
+    <mesh name="station_herb_0" file="assets/stations/herb_0.obj" />
+    <mesh name="station_herb_1" file="assets/stations/herb_1.obj" />
+    <mesh name="station_slab" file="assets/stations/slab.obj" />
+    <mesh name="station_drawers" file="assets/stations/drawers.obj" />
+    <mesh name="station_pulls" file="assets/stations/pulls.obj" />
+    <mesh name="station_end_panel" file="assets/stations/end_panel.obj" />
+    <mesh name="station_stiles" file="assets/stations/stiles.obj" />
+    <mesh name="station_hob" file="assets/stations/hob.obj" />
+    <mesh name="station_glass" file="assets/stations/glass.obj" />
+    <mesh name="station_pot" file="assets/stations/pot.obj" />
+    <mesh name="station_lining" file="assets/stations/lining.obj" />
+    <mesh name="station_controls" file="assets/stations/controls.obj" />
+    <mesh name="station_keys" file="assets/stations/keys.obj" />
+    <mesh name="station_tray" file="assets/stations/tray.obj" />
+    <mesh name="station_rail" file="assets/stations/rail.obj" />
+    <mesh name="station_bell" file="assets/stations/bell.obj" />
+    <material name="station_lacquer" rgba="0.115 0.315 0.30 1" specular="0.22" shininess="0.36" />
+    <material name="station_recess" rgba="0.046 0.108 0.112 1" specular="0.10" shininess="0.12" />
+    <material name="station_brass" rgba="0.86 0.60 0.28 1" specular="0.80" shininess="0.50" />
+    <material name="station_glass" rgba="0.046 0.072 0.088 1" specular="0.55" shininess="0.80" />
+    <material name="station_enamel" rgba="0.79 0.17 0.075 1" specular="0.68" shininess="0.54" />
+    <material name="station_lining" rgba="0.87 0.78 0.61 1" specular="0.42" shininess="0.42" />
+    <material name="station_switch" rgba="0.05 0.56 0.32 1" specular="0.5" shininess="0.45" />
+    <mesh name="bot_bumper" file="assets/robot/bot_bumper.obj" />
+    <mesh name="bot_stripe" file="assets/robot/bot_stripe.obj" />
+    <mesh name="bot_deck" file="assets/robot/bot_deck.obj" />
+    <mesh name="bot_battery" file="assets/robot/bot_battery.obj" />
+    <mesh name="bot_abdomen" file="assets/robot/bot_abdomen.obj" />
+    <mesh name="bot_belt" file="assets/robot/bot_belt.obj" />
+    <mesh name="bot_chest" file="assets/robot/bot_chest.obj" />
+    <mesh name="bot_helmet" file="assets/robot/bot_helmet.obj" />
+    <mesh name="bot_cap" file="assets/robot/bot_cap.obj" />
+    <mesh name="bot_visor" file="assets/robot/bot_visor.obj" />
+    <mesh name="bot_upper" file="assets/robot/bot_upper.obj" />
+    <mesh name="bot_fork" file="assets/robot/bot_fork.obj" />
+    <mesh name="bot_tongue" file="assets/robot/bot_tongue.obj" />
+    <mesh name="bot_fore" file="assets/robot/bot_fore.obj" />
+    <mesh name="bot_palm" file="assets/robot/bot_palm.obj" />
+    <mesh name="bot_dorsal" file="assets/robot/bot_dorsal.obj" />
+    <mesh name="bot_cuff" file="assets/robot/bot_cuff.obj" />
+    <mesh name="bot_index_0" file="assets/robot/bot_index_0.obj" />
+    <mesh name="bot_index_1" file="assets/robot/bot_index_1.obj" />
+    <mesh name="bot_index_2" file="assets/robot/bot_index_2.obj" />
+    <mesh name="bot_middle_0" file="assets/robot/bot_middle_0.obj" />
+    <mesh name="bot_middle_1" file="assets/robot/bot_middle_1.obj" />
+    <mesh name="bot_middle_2" file="assets/robot/bot_middle_2.obj" />
+    <mesh name="bot_ring_0" file="assets/robot/bot_ring_0.obj" />
+    <mesh name="bot_ring_1" file="assets/robot/bot_ring_1.obj" />
+    <mesh name="bot_ring_2" file="assets/robot/bot_ring_2.obj" />
+    <mesh name="bot_little_0" file="assets/robot/bot_little_0.obj" />
+    <mesh name="bot_little_1" file="assets/robot/bot_little_1.obj" />
+    <mesh name="bot_little_2" file="assets/robot/bot_little_2.obj" />
+    <mesh name="bot_thumb_0" file="assets/robot/bot_thumb_0.obj" />
+    <mesh name="bot_thumb_1" file="assets/robot/bot_thumb_1.obj" />
+    <mesh name="bot_thumb_2" file="assets/robot/bot_thumb_2.obj" />
+    <material name="bot_A" rgba="0.115 0.422 0.745 1" specular="0.20" shininess="0.52" emission="0" />
+    <material name="bot_B" rgba="0.90 0.355 0.135 1" specular="0.20" shininess="0.52" emission="0" />
+    <material name="bot_shell" rgba="0.934 0.913 0.858 1" specular="0.19" shininess="0.52" emission="0" />
+    <material name="bot_trim" rgba="0.725 0.707 0.657 1" specular="0.22" shininess="0.52" emission="0" />
+    <material name="bot_frame" rgba="0.18 0.183 0.196 1" specular="0.25" shininess="0.52" emission="0" />
+    <material name="bot_glass" rgba="0.026 0.058 0.09 1" specular="0.64" shininess="0.52" emission="0" />
+    <material name="bot_lens" rgba="0.03 0.21 0.32 1" specular="0.75" shininess="0.52" emission="0.14" />
+    <material name="bot_light" rgba="0.29 0.93 1 1" specular="0.20" shininess="0.52" emission="0.65" />
+    <texture type="2d" name="food_onion" file="assets/food/food_onion.png" />
+    <material name="food_onion" texture="food_onion" specular="0.17" shininess="0.41" />
+    <mesh name="food_onion" file="assets/food/onion.obj" />
+    <texture type="2d" name="food_tomato" file="assets/food/food_tomato.png" />
+    <material name="food_tomato" texture="food_tomato" specular="0.43" shininess="0.58" />
+    <mesh name="food_tomato" file="assets/food/tomato.obj" />
+    <texture type="2d" name="food_dish" file="assets/food/food_dish.png" />
+    <material name="food_dish" texture="food_dish" specular="0.33" shininess="0.62" />
+    <mesh name="food_dish" file="assets/food/dish.obj" />
+    <texture type="2d" name="food_broth" file="assets/food/food_broth.png" />
+    <material name="food_broth" texture="food_broth" specular="0.29" shininess="0.50" />
+    <mesh name="food_broth" file="assets/food/broth.obj" />
+    <mesh name="food_bowl" file="assets/food/food_bowl.obj" />
+    <mesh name="food_pot_broth" file="assets/food/broth.obj" scale="2.08 2.08 1.6" />
+    <mesh name="station_ladle_cup" file="assets/stations/ladle_cup.obj" />
+    <mesh name="station_ladle_shank" file="assets/stations/ladle_shank.obj" />
+    <mesh name="station_ladle_grip" file="assets/stations/ladle_grip.obj" />
+    <mesh name="station_ladle_ferrules" file="assets/stations/ladle_ferrules.obj" />
+    <mesh name="station_scallion" file="assets/stations/scallion.obj" />
+    <material name="ladle_wood" texture="oak_map" texrepeat="4 2" rgba=".70 .52 .38 1" specular=".24" shininess=".3" />
+    <material name="ladle_steel" rgba=".68 .74 .78 1" specular=".98" shininess=".32" />
+    <material name="ladle_liquid" texture="food_broth" texrepeat=".84 .84" specular=".49" shininess=".62" />
+    <material name="ladle_stream" specular=".54" shininess=".49" />
+    <material name="soup_stock" specular=".45" shininess=".48" />
+    <material name="soup_scallion" specular=".24" />
+    <material name="soup_bubble" specular=".75" shininess=".59" />
     <texture name="official_onion_texture" type="2d" file="assets/labels/onion.png" />
-    <material name="mat_onion" texture="official_onion_texture" emission="0.3" />
+    <material name="mat_onion" texture="official_onion_texture" emission=".18" specular=".06" />
     <texture name="official_tomato_texture" type="2d" file="assets/labels/tomato.png" />
-    <material name="mat_tomato" texture="official_tomato_texture" emission="0.3" />
+    <material name="mat_tomato" texture="official_tomato_texture" emission=".18" specular=".06" />
     <texture name="official_pot_texture" type="2d" file="assets/labels/pot.png" />
-    <material name="mat_pot" texture="official_pot_texture" emission="0.3" />
+    <material name="mat_pot" texture="official_pot_texture" emission=".18" specular=".06" />
     <texture name="official_dish_texture" type="2d" file="assets/labels/dish.png" />
-    <material name="mat_dish" texture="official_dish_texture" emission="0.3" />
+    <material name="mat_dish" texture="official_dish_texture" emission=".18" specular=".06" />
     <texture name="official_serve_texture" type="2d" file="assets/labels/serve.png" />
-    <material name="mat_serve" texture="official_serve_texture" emission="0.3" />
-    <texture name="official_counter_texture" type="2d" file="assets/labels/counter.png" />
-    <material name="mat_counter" texture="official_counter_texture" emission="0.3" />
-    <texture name="official_legend_texture" type="2d" file="assets/labels/legend.png" />
-    <material name="mat_legend" texture="official_legend_texture" emission="0.3" />
+    <material name="mat_serve" texture="official_serve_texture" emission=".18" specular=".06" />
     <texture name="official_robot_A_texture" type="2d" file="assets/labels/robot_A.png" />
-    <material name="mat_robot_A" texture="official_robot_A_texture" emission="0.3" />
+    <material name="oc_robot_A" texture="official_robot_A_texture" emission=".18" specular=".06" />
     <texture name="official_robot_B_texture" type="2d" file="assets/labels/robot_B.png" />
-    <material name="mat_robot_B" texture="official_robot_B_texture" emission="0.3" />
-    <material name="oc_robot_A" texture="official_robot_A_texture" emission="0.3" />
-    <material name="oc_robot_B" texture="official_robot_B_texture" emission="0.3" />
+    <material name="oc_robot_B" texture="official_robot_B_texture" emission=".18" specular=".06" />
   </asset>
 </mujoco>

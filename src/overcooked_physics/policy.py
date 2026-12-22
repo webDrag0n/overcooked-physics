@@ -109,6 +109,97 @@ class KitchenPolicy:
         return actions[0] if actions else Action.STAY
 
 
+class SymbolicKitchenPolicy(KitchenPolicy):
+    def _approach_cells(self, target):
+        cells = []
+        for direction in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+            position = (target[0] - direction[0], target[1] - direction[1])
+            if not (0 <= position[0] < self.mdp.width and 0 <= position[1] < self.mdp.height):
+                continue
+            if self.mdp.terrain_mtx[position[1]][position[0]] == " ":
+                cells.append(position)
+        return cells
+
+    def _interaction_blockers(self, state, agent, target):
+        cells = self._approach_cells(target)
+        if not cells:
+            return set()
+        occupied = {index: player.position for index, player in enumerate(state.players) if index != agent}
+        if any(position not in occupied.values() for position in cells):
+            return set()
+        return {index for index in occupied if occupied[index] in cells}
+
+    def _yield_target(self, state, blocker, blocked_target):
+        player = state.players[blocker]
+        occupied = {other.position for other in state.players}
+        blocked_cells = set(self._approach_cells(blocked_target))
+        candidates = []
+        for y, row in enumerate(self.mdp.terrain_mtx):
+            for x, tile in enumerate(row):
+                position = (x, y)
+                if tile != " " or position in occupied or position in blocked_cells:
+                    continue
+                distance = abs(x - player.position[0]) + abs(y - player.position[1])
+                candidates.append((distance, position))
+        return min(candidates)[1] if candidates else None
+
+    def _add_yield_action(self, state, actions):
+        for agent, command in actions.items():
+            if command.get("action") != "interact":
+                continue
+            target = tuple(command["target"])
+            blockers = self._interaction_blockers(state, agent, target)
+            if not blockers:
+                continue
+            blocker = max(blockers)
+            yield_target = self._yield_target(state, blocker, target)
+            if yield_target is not None:
+                actions[blocker] = {"action": "move_to", "target": list(yield_target)}
+            return
+
+    def _symbolic_target(self, state, player, agent=None):
+        if player.held_object is not None and player.held_object.name in ("onion", "tomato"):
+            pots = self.mdp.get_pot_states(state)
+            fillable = pots["empty"] + self.mdp.get_partially_full_pots(pots)
+            if not fillable and self.mdp.get_full_but_not_cooking_pots(pots):
+                other_empty = any(
+                    index != agent and other.held_object is None
+                    for index, other in enumerate(state.players)
+                )
+                if not other_empty and agent == 1:
+                    return self.mdp.get_empty_counter_locations(state)
+            return fillable
+        return self._target(state, player)
+
+    def joint_action(self, observation):
+        state = OvercookedState.from_dict(observation[0]["state"])
+        actions = {}
+        for agent, player in enumerate(state.players):
+            targets = self._symbolic_target(state, player, agent)
+            if not targets:
+                actions[agent] = {"action": "wait"}
+                continue
+            target = min(
+                targets,
+                key=lambda position: abs(position[0] - player.position[0]) + abs(position[1] - player.position[1]),
+            )
+            actions[agent] = {"action": "interact", "target": list(target)}
+        self._add_yield_action(state, actions)
+        return actions
+
+    def action(self, agent_idx, observation):
+        state = OvercookedState.from_dict(observation["state"])
+        player = state.players[agent_idx]
+        targets = self._symbolic_target(state, player, agent_idx)
+        if not targets:
+            return {"action": "wait"}
+        target = min(
+            targets,
+            key=lambda position: abs(position[0] - player.position[0]) + abs(position[1] - player.position[1]),
+        )
+        return {"action": "interact", "target": list(target)}
+
+
 class StayPolicy:
     def bind(self, mdp):
         pass

@@ -19,7 +19,8 @@ def replay_trajectory(trajectory_path, *, scene_file=None, tolerance=1e-9, max_s
     records = iter(read_records(trajectory_path))
     env = None
     rewards = []
-    max_errors = {"qpos": 0.0, "qvel": 0.0, "ctrl": 0.0, "score": 0.0, "reward": 0.0}
+    physics_fields = ("qpos", "qvel", "ctrl", "mocap_pos", "mocap_quat", "eq_active", "eq_data")
+    max_errors = dict.fromkeys((*physics_fields, "score", "reward"), 0.0)
     checked_steps = 0
     checked_mdp_steps = 0
     complete = False
@@ -43,7 +44,7 @@ def replay_trajectory(trajectory_path, *, scene_file=None, tolerance=1e-9, max_s
             raise ReplayMismatch(f"Missing physics transition {step}")
         if current_record["step"] != step or current_record["mdp_step"] != checked_mdp_steps:
             raise ReplayMismatch(f"Physics/MDP transition alignment differs at step {step}")
-        for name in ("qpos", "qvel", "ctrl"):
+        for name in physics_fields:
             compare(tick["physics"][name], current_record["physics"][name], name, step)
         compare(tick["score"], current_record["score"], "score", step)
         compare(tick["reward"], current_record["reward"], "reward", step)
@@ -68,6 +69,9 @@ def replay_trajectory(trajectory_path, *, scene_file=None, tolerance=1e-9, max_s
         if header.get("record_type") != "episode_start" or header.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("Unsupported trajectory header or schema version")
         config = dict(header["config"])
+        config.pop("robot_model", None)
+        config.pop("physical_manipulation", None)
+        config.pop("grasp_mode", None)
         revision = config.pop("official_revision", header["environment"]["official_revision"])
         if revision != OFFICIAL_REVISION:
             raise ValueError(f"Official MDP revision mismatch: {revision} != {OFFICIAL_REVISION}")
@@ -86,7 +90,7 @@ def replay_trajectory(trajectory_path, *, scene_file=None, tolerance=1e-9, max_s
         initial_physics = header["initial_physics"]
         if to_jsonable(observation) != header["initial_observation"]:
             raise ReplayMismatch("Initial observations differ from the recording")
-        for name in ("qpos", "qvel", "ctrl"):
+        for name in physics_fields:
             compare(env.physics_snapshot()[name], initial_physics[name], name, 0)
         current_record = next(records, None)
         while current_record is not None and current_record.get("record_type") == "transition":

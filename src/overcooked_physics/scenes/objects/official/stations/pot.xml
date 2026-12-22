@@ -1,21 +1,51 @@
 <mujoco>
-  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.32 0.24 0.43 1" />
-  <geom type="cylinder" pos="0 0 0.69" size="0.23 0.08" rgba="0.12 0.14 0.18 1" />
-  <geom type="box" pos="-0.27 0 0.71" size="0.06 0.04 0.025" rgba="0.10 0.11 0.13 1" />
-  <geom type="box" pos="0.27 0 0.71" size="0.06 0.04 0.025" rgba="0.10 0.11 0.13 1" />
-  <geom type="box" pos="0 0.31 0.70" size="0.20 0.025 0.012" rgba="0.10 0.12 0.15 1" />
-  <geom type="box" pos="-0.20 0.31 0.72" size="0.001 0.018 0.012" rgba="0.95 0.55 0.10 1" />
-  <geom type="plane" pos="0 -0.34 0.608" size="0.22 0.055 0.001" rgba="1 1 1 1" material="mat_pot" contype="0" conaffinity="0" />
-  <geom type="box" pos="0.23 0.0 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="1.0 0 0 0.0" />
-  <geom type="box" pos="0.1991858428704209 0.11499999999999999 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="0.9659258262890683 0 0 0.25881904510252074" />
-  <geom type="box" pos="0.11500000000000003 0.19918584287042088 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="0.8660254037844387 0 0 0.49999999999999994" />
-  <geom type="box" pos="1.408343819019456e-17 0.23 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="0.7071067811865476 0 0 0.7071067811865475" />
-  <geom type="box" pos="-0.11499999999999995 0.1991858428704209 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="0.5000000000000001 0 0 0.8660254037844386" />
-  <geom type="box" pos="-0.1991858428704209 0.11499999999999999 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="0.25881904510252074 0 0 0.9659258262890683" />
-  <geom type="box" pos="-0.23 2.816687638038912e-17 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="6.123233995736766e-17 0 0 1.0" />
-  <geom type="box" pos="-0.19918584287042093 -0.11499999999999994 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="-0.25881904510252063 0 0 0.9659258262890683" />
-  <geom type="box" pos="-0.1150000000000001 -0.19918584287042085 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="-0.4999999999999998 0 0 0.8660254037844387" />
-  <geom type="box" pos="-4.2250314570583685e-17 -0.23 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="-0.7071067811865475 0 0 0.7071067811865476" />
-  <geom type="box" pos="0.11500000000000003 -0.19918584287042088 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="-0.8660254037844387 0 0 0.49999999999999994" />
-  <geom type="box" pos="0.19918584287042085 -0.1150000000000001 0.85" size="0.025 0.065 0.10" rgba="0.12 0.14 0.18 1" quat="-0.9659258262890682 0 0 0.258819045102521" />
+  <geom type="box" pos="0 0 0.30" size="0.4 0.4 0.30" rgba="0.1 0.1 0.1 0" />
+  <geom type="cylinder" pos="0 0 0.69" size="0.23 0.08" rgba="0.1 0.1 0.1 0" />
+  <geom type="box" pos="-0.27 0 0.71" size="0.06 0.04 0.025" rgba="0.1 0.1 0.1 0" />
+  <geom type="box" pos="0.27 0 0.71" size="0.06 0.04 0.025" rgba="0.1 0.1 0.1 0" />
+  <geom type="box" pos="0 0.274 0.70" size="0.20 0.025 0.012" rgba="0.1 0.1 0.1 0" />
+  <geom type="box" pos="-0.20 0.274 0.72" size="0.001 0.018 0.012" rgba="0.95 0.55 0.10 1" />
+  <geom type="box" pos="0.23 0.0 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="1.0 0 0 0.0" />
+  <geom type="box" pos="0.1991858428704209 0.11499999999999999 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="0.9659258262890683 0 0 0.25881904510252074" />
+  <geom type="box" pos="0.11500000000000003 0.19918584287042088 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="0.8660254037844387 0 0 0.49999999999999994" />
+  <geom type="box" pos="1.408343819019456e-17 0.23 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="0.7071067811865476 0 0 0.7071067811865475" />
+  <geom type="box" pos="-0.11499999999999995 0.1991858428704209 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="0.5000000000000001 0 0 0.8660254037844386" />
+  <geom type="box" pos="-0.1991858428704209 0.11499999999999999 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="0.25881904510252074 0 0 0.9659258262890683" />
+  <geom type="box" pos="-0.23 2.816687638038912e-17 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="6.123233995736766e-17 0 0 1.0" />
+  <geom type="box" pos="-0.19918584287042093 -0.11499999999999994 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="-0.25881904510252063 0 0 0.9659258262890683" />
+  <geom type="box" pos="-0.1150000000000001 -0.19918584287042085 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="-0.4999999999999998 0 0 0.8660254037844387" />
+  <geom type="box" pos="-4.2250314570583685e-17 -0.23 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="-0.7071067811865475 0 0 0.7071067811865476" />
+  <geom type="box" pos="0.11500000000000003 -0.19918584287042088 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="-0.8660254037844387 0 0 0.49999999999999994" />
+  <geom type="box" pos="0.19918584287042085 -0.1150000000000001 0.85" size="0.025 0.065 0.10" rgba="0.1 0.1 0.1 0" quat="-0.9659258262890682 0 0 0.258819045102521" />
+  <geom type="box" pos="0.348 0.0 0.6619999999999999" size="0.035 0.06 0.035" rgba="0.1 0.1 0.1 0" quat="1.0 0 0 0.0" />
+  <geom type="box" pos="2.1308854305163945e-17 0.348 0.6619999999999999" size="0.035 0.06 0.035" rgba="0.1 0.1 0.1 0" quat="0.7071067811865476 0 0 0.7071067811865475" />
+  <geom type="box" pos="-0.348 4.261770861032789e-17 0.6619999999999999" size="0.035 0.06 0.035" rgba="0.1 0.1 0.1 0" quat="6.123233995736766e-17 0 0 1.0" />
+  <geom type="box" pos="-6.392656291549183e-17 -0.348 0.6619999999999999" size="0.035 0.06 0.035" rgba="0.1 0.1 0.1 0" quat="-0.7071067811865475 0 0 0.7071067811865476" />
+  <geom type="box" pos="0 0 0.043" material="rubber_black" mass="0" contype="0" conaffinity="0" size="0.370 0.370 0.043" />
+  <geom type="box" pos="0 0 0.316" material="station_recess" mass="0" contype="0" conaffinity="0" size="0.370 0.370 0.236" />
+  <geom type="box" pos="0 0 0.077" material="station_recess" mass="0" contype="0" conaffinity="0" size="0.394 0.394 0.004" />
+  <geom type="mesh" pos="0 0 0" material="station_lacquer" mass="0" contype="0" conaffinity="0" mesh="station_stiles" />
+  <geom type="mesh" pos="0 0 0" material="quartz" mass="0" contype="0" conaffinity="0" mesh="station_slab" />
+  <geom type="mesh" pos="0 0 0" material="steel_brushed" mass="0" contype="0" conaffinity="0" mesh="station_hob" />
+  <geom type="mesh" pos="0 0 0" material="station_glass" mass="0" contype="0" conaffinity="0" mesh="station_glass" />
+  <geom type="mesh" pos="0 0 0" material="station_enamel" mass="0" contype="0" conaffinity="0" mesh="station_pot" />
+  <geom type="mesh" pos="0 0 0" material="station_lining" mass="0" contype="0" conaffinity="0" mesh="station_lining" />
+  <geom type="mesh" pos="0 0 0" material="station_glass" mass="0" contype="0" conaffinity="0" mesh="station_controls" />
+  <geom type="mesh" pos="0 0 0" material="station_switch" mass="0" contype="0" conaffinity="0" mesh="station_keys" />
+  <geom type="mesh" pos="0 0 0.875" material="food_broth" mass="0" contype="0" conaffinity="0" mesh="food_pot_broth" rgba="0 0 0 0" />
+  <geom type="cylinder" material="soup_stock" contype="0" conaffinity="0" mass="0" size=".210 .003" rgba="0 0 0 0" />
+  <geom type="mesh" material="soup_scallion" contype="0" conaffinity="0" mass="0" mesh="station_scallion" rgba="0 0 0 0" />
+  <geom type="mesh" material="soup_scallion" contype="0" conaffinity="0" mass="0" mesh="station_scallion" rgba="0 0 0 0" />
+  <geom type="mesh" material="soup_scallion" contype="0" conaffinity="0" mass="0" mesh="station_scallion" rgba="0 0 0 0" />
+  <geom type="mesh" material="soup_scallion" contype="0" conaffinity="0" mass="0" mesh="station_scallion" rgba="0 0 0 0" />
+  <geom type="mesh" material="soup_scallion" contype="0" conaffinity="0" mass="0" mesh="station_scallion" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="ellipsoid" material="soup_bubble" contype="0" conaffinity="0" mass="0" size=".007 .007 .004" rgba="0 0 0 0" />
+  <geom type="plane" material="mat_pot" pos="0 -0.3 0.629" mass="0" conaffinity="0" contype="0" group="3" size="0.176 0.038 0.001" />
 </mujoco>

@@ -1,5 +1,13 @@
 <mujoco>
-  <geom type="cylinder" pos="0 0 0.63" size="0.18 0.18 0.012" rgba="0.94 0.94 0.90 1" />
-  <geom type="cylinder" pos="0 0 0.655" size="0.18 0.18 0.012" rgba="0.94 0.94 0.90 1" />
-  <geom type="cylinder" pos="0 0 0.68" size="0.18 0.18 0.012" rgba="0.94 0.94 0.90 1" />
+  <geom type="cylinder" pos="0 0 0.63" size=".18 .012" contype="0" conaffinity="0" rgba="0 0 0 0" />
+  <geom type="cylinder" pos="0 0 0.655" size=".18 .012" contype="0" conaffinity="0" rgba="0 0 0 0" />
+  <geom type="cylinder" pos="0 0 0.68" size=".18 .012" contype="0" conaffinity="0" rgba="0 0 0 0" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="-0.168 0.157 0.612" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="-0.168 0.157 0.623" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="-0.168 0.157 0.634" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="-0.168 0.157 0.645" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="-0.168 0.157 0.656" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="0.168 0.157 0.612" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="0.168 0.157 0.623" />
+  <geom type="mesh" material="food_dish" contype="0" conaffinity="0" mass="0" mesh="food_dish" pos="0.168 0.157 0.634" />
 </mujoco>
