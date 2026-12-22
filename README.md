@@ -22,7 +22,7 @@ The benchmark delegates game rules, recipes, rewards, cooking and termination to
   <img src="docs/images/ladle_service.webp" alt="Robot A holds a dish, scoops soup with the other hand and delivers the bowl through the hatch" width="800">
 </p>
 
-The first image shows a staged, ray-traced kitchen. Both clips use MuJoCo frames at simulation speed. The serving clip starts with cooked soup and cuts from ladling to the serving window, skipping navigation. See the [motion controller and measurements](docs/motion_control.md) or the [live camera view, asset credits and GLB export guide](docs/visual_assets.md).
+The first image shows the staged kitchen rendered from the current MuJoCo scene. Both clips use MuJoCo frames at simulation speed. The robots' face screens follow the active skill, blink and celebrate successful manipulation and delivery. The serving clip starts with cooked soup and cuts from ladling to the serving window, skipping navigation. See the [motion controller and measurements](docs/motion_control.md) or the [live camera view, asset credits and GLB export guide](docs/visual_assets.md).
 
 ## Installation
 

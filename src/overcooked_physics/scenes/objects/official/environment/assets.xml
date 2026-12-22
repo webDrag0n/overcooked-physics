@@ -63,8 +63,7 @@
     <mesh name="bot_belt" file="assets/robot/bot_belt.obj" />
     <mesh name="bot_chest" file="assets/robot/bot_chest.obj" />
     <mesh name="bot_helmet" file="assets/robot/bot_helmet.obj" />
-    <mesh name="bot_cap" file="assets/robot/bot_cap.obj" />
-    <mesh name="bot_visor" file="assets/robot/bot_visor.obj" />
+    <mesh name="bot_screen" file="assets/robot/bot_screen.obj" />
     <mesh name="bot_upper" file="assets/robot/bot_upper.obj" />
     <mesh name="bot_fork" file="assets/robot/bot_fork.obj" />
     <mesh name="bot_tongue" file="assets/robot/bot_tongue.obj" />
@@ -95,6 +94,8 @@
     <material name="bot_glass" rgba="0.026 0.058 0.09 1" specular="0.64" shininess="0.52" emission="0" />
     <material name="bot_lens" rgba="0.03 0.21 0.32 1" specular="0.75" shininess="0.52" emission="0.14" />
     <material name="bot_light" rgba="0.29 0.93 1 1" specular="0.20" shininess="0.52" emission="0.65" />
+    <material name="bot_screen" rgba="0.012 0.026 0.040 1" specular="0.48" shininess="0.52" emission="0.08" />
+    <material name="bot_face" rgba="0.35 0.93 1 1" specular="0.15" shininess="0.52" emission="0.85" />
     <texture type="2d" name="food_onion" file="assets/food/food_onion.png" />
     <material name="food_onion" texture="food_onion" specular="0.17" shininess="0.41" />
     <mesh name="food_onion" file="assets/food/onion.obj" />

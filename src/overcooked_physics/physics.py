@@ -6,6 +6,7 @@ import numpy as np
 os.environ.setdefault("MUJOCO_GL", "egl")
 import mujoco
 
+from overcooked_physics.expressions import RobotExpressions
 from overcooked_physics.geometry import grid_to_world
 from overcooked_physics.items import ItemPhysics
 from overcooked_physics.manipulation import ManipulationController
@@ -42,6 +43,7 @@ class MujocoKitchen:
             raise ValueError("The scene must contain both official mecanum-humanoid robots")
         self.items = ItemPhysics(self.model, self.data, mdp)
         self.manipulation = ManipulationController(self.model, self.data, self.items)
+        self.expressions = RobotExpressions(self.model, self.data)
         self.pot_geoms = {
             position: self._body_geoms(f"pot_{position[0]}_{position[1]}")
             for position in mdp.get_pot_locations()
@@ -110,6 +112,7 @@ class MujocoKitchen:
             self.data.qpos[address + 3 : address + 7] = [np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
             self.data.qvel[self.model.jnt_dofadr[joint] : self.model.jnt_dofadr[joint] + 6] = 0
         self.manipulation.reset()
+        self.expressions.reset()
         mujoco.mj_forward(self.model, self.data)
         self.sync_state(state)
 
@@ -260,6 +263,7 @@ class MujocoKitchen:
 
     def step(self):
         mujoco.mj_step(self.model, self.data)
+        self.expressions.update(self.manipulation.robots, self._drive_velocity, float(self.model.opt.timestep))
 
     def render(self, camera="overview"):
         if self.renderer is None:

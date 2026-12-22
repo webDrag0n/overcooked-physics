@@ -58,9 +58,6 @@ PROFILES = {
         (-37, 103, 122, 81),
         (-22, 106, 126, 83),
         (20, 106, 126, 83),
-        (35, 104, 124, 81),
-    ],
-    "cap": [
         (33, 106, 126, 82),
         (38, 108, 128, 84),
         (52, 105, 125, 82),
@@ -69,7 +66,7 @@ PROFILES = {
         (93, 63, 82, 54),
         (96, 54, 72, 48),
     ],
-    "visor": [(0, 111, 9, 7), (26, 105, 8, 6), (53, 85, 6, 5), (72, 57, 5, 4), (78, 35, 3, 2)],
+    "screen": [(0, 86, 39, 19), (2, 89, 42, 21), (8, 89, 42, 21), (10, 86, 39, 19)],
     "upper": [
         (0, 32, 33, 29),
         (5, 37, 38, 33),
@@ -168,6 +165,8 @@ def robot_assets():
         ("glass", "0.026 0.058 0.09", "0.64", "0"),
         ("lens", "0.03 0.21 0.32", "0.75", "0.14"),
         ("light", "0.29 0.93 1", "0.20", "0.65"),
+        ("screen", "0.012 0.026 0.040", "0.48", "0.08"),
+        ("face", "0.35 0.93 1", "0.15", "0.85"),
     ):
         assets.append(
             ET.Element(
@@ -269,14 +268,30 @@ def _body(torso, paint, badge):
         _part(torso, "capsule", "rubber_black", (161, 290 + s * 19, 270), (6, 13), "x")
 
 
-def _head(head, paint, badge):
+def _head(head):
     _part(head, "helmet", "bot_shell", (0, 0, 0))
-    _part(head, "cap", paint, (0, 0, 0))
-    _part(head, "visor", paint, (66, 0, 43), xyaxes="0 1 0 0.115 0 0.993")
-    _part(head, "box", badge, (0, 0, 97), (37, 37, 1), "top")
-    for side in (-1, 1):
-        _part(head, "capsule", "bot_glass", (105, side * 38, -4), (8.5, 16))
-        _part(head, "sphere", "bot_lens", (112, side * 38, 9), (3,))
+    _part(head, "screen", "bot_screen", (102, 0, -3), axis="x")
+    robot = head.get("name").removesuffix("_head")
+    for eye, y in (("left", 31), ("right", -31)):
+        for segment in range(2):
+            _part(
+                head,
+                "capsule",
+                "bot_face",
+                (114, y, 6),
+                (3.4, 5),
+                name=f"{robot}_face_{eye}_{segment}",
+            )
+    for segment, y in enumerate((-10, 0, 10)):
+        _part(
+            head,
+            "capsule",
+            "bot_face",
+            (114, y, -20),
+            (2.8, 5),
+            "y",
+            name=f"{robot}_face_mouth_{segment}",
+        )
     _part(head, "capsule", "bot_trim", (-106, 0, 0), (4, 25), "y")
 
 
@@ -371,6 +386,6 @@ def style_robot(body_root, robot):
     badge = f"oc_{robot}"
     _base(root, paint)
     _body(root.find(f"body[@name='{robot}_torso']"), paint, badge)
-    _head(root.find(f".//body[@name='{robot}_head']"), paint, badge)
+    _head(root.find(f".//body[@name='{robot}_head']"))
     for side, sign in (("left", 1), ("right", -1)):
         _arm(root.find(f"body[@name='{robot}_{side}_shoulder']"), paint, sign)

@@ -48,6 +48,38 @@ class SceneVisualTests(unittest.TestCase):
                         self.assertEqual(float(geom.get(attribute, "nan")), 0, (geom.attrib, attribute))
                 env.close()
 
+    def test_task_driven_face_screen(self):
+        env = OvercookedPhysicsEnv()
+        self.addCleanup(env.close)
+        kitchen = env._physics
+        mesh_names = {kitchen.model.mesh(index).name for index in range(kitchen.model.nmesh)}
+        self.assertIn("bot_screen", mesh_names)
+        self.assertNotIn("bot_cap", mesh_names)
+        self.assertNotIn("bot_visor", mesh_names)
+
+        robot = kitchen.manipulation.robots[0]
+        velocities = np.zeros((2, 3))
+        cases = (
+            ({"operation": "pickup", "phase": "approach"}, "curious"),
+            ({"operation": "place", "phase": "descend"}, "careful"),
+            ({"operation": "fill", "phase": "pour"}, "focused"),
+            ({"operation": "cook", "phase": "press"}, "content"),
+            ({"operation": "place", "phase": "handoff", "serve": True}, "happy"),
+        )
+        for task, expected in cases:
+            with self.subTest(task=task["operation"], expression=expected):
+                robot["active"] = task
+                kitchen.expressions.update(kitchen.manipulation.robots, velocities, 0.002)
+                self.assertEqual(kitchen.expressions.expression(0), expected)
+
+        robot["active"] = None
+        robot["last_result"] = {"success": True}
+        kitchen.expressions.update(kitchen.manipulation.robots, velocities, 0.002)
+        self.assertEqual(kitchen.expressions.expression(0), "happy")
+        robot["last_result"] = {"success": False}
+        kitchen.expressions.update(kitchen.manipulation.robots, velocities, 0.002)
+        self.assertEqual(kitchen.expressions.expression(0), "sad")
+
     def test_reused_item_slot(self):
         env = OvercookedPhysicsEnv()
         self.addCleanup(env.close)

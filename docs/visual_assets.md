@@ -2,7 +2,7 @@
 
 ![Kitchen cutaway with a serving hatch, two robots and a pot of soup](images/kitchen_cutaway.png)
 
-The cutaway above and the close-up in the README are offline Mitsuba renders of the staged `showcase.glb` arrangement. They use studio lighting, soft shadows and a ready pot of soup. The five simulation layouts retain their original starting states. The image below shows both robots with their arms folded after reset, as seen through MuJoCo's `side` camera. The [pickup clip](images/controlled_pickup.webp) shows robot B turning, reaching and lifting an onion.
+The cutaway above is an offline Mitsuba render of the staged `showcase.glb` arrangement. The README close-up renders the same food arrangement from the current MuJoCo scene with the robots' animated face screens showing a content expression. The five simulation layouts retain their original starting states. The image below shows both robots with their arms folded after reset, as seen through MuJoCo's `side` camera. The [pickup clip](images/controlled_pickup.webp) shows robot B turning, reaching and lifting an onion.
 
 ![Real-time MuJoCo view of the cramped room](images/kitchen_mujoco.png)
 
@@ -44,7 +44,7 @@ The following assets are distributed under [CC0 1.0](https://creativecommons.org
 | `finishes/Tiles136A.png` | [Tiles 136 A](https://ambientcg.com/view?id=Tiles136A) from ambientCG | Glazed backsplash |
 | `food/onion.obj` and `food/food_onion.png` | [Yellow Onion](https://polyhaven.com/a/yellow_onion) by Kuutti Siitonen | Converted from glTF to a Z-up OBJ, centred and scaled to fit the hand, with its diffuse map |
 
-The tomato, dish and soup use original meshes and textures. The robots, cabinets and kitchen accessories were modelled for this project. [Sunday’s Memo](https://www.sunday.ai/) inspired the rounded white shell, cap, simple eyes and low wheel deck. The cap, shoulder rings and waist band carry each player's colour. The seven-axis arms draw on the mobile dual-arm layouts of [Reachy 2](https://docs.pollen-robotics.com/hardware-guide/specifications/general/) and [RB-Y1](https://www.rainbow-robotics.com/en_pr/20240405). All dimensions, joint limits and actuator settings are specific to this simulation.
+The tomato, dish and soup use original meshes and textures. The robots, cabinets and kitchen accessories were modelled for this project. [Sunday’s Memo](https://www.sunday.ai/) inspired the rounded white shell, single face screen and low wheel deck. The shoulder rings and waist band carry each player's colour. The face screen animates neutral, curious, focused, content, happy and sad expressions from the active skill and its result. The seven-axis arms draw on the mobile dual-arm layouts of [Reachy 2](https://docs.pollen-robotics.com/hardware-guide/specifications/general/) and [RB-Y1](https://www.rainbow-robotics.com/en_pr/20240405). All dimensions, joint limits and actuator settings are specific to this simulation.
 
 Kitchen references include [deVOL's Shaker kitchen](https://www.devolkitchens.co.uk/pages/la-showroom-shaker-kitchen) and [Le Creuset's enamel cookware](https://www.lecreuset.com/signature-round-dutch-oven-sea-salt-9-qt/21177030717511.html). Each produce tray opens into the aisle. Extra produce and stacks of dishes sit behind the pickup point to leave room for the palm and thumb. The package contains no manufacturer imagery or CAD files.
 
